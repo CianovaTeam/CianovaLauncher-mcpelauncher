@@ -45,3 +45,4 @@ Cómo afecta esto al desarrollo posterior y los trade-offs aceptados.
 | [0004](0004-perfiles-con-symlinks.md) | Perfiles vía symlinks | Accepted |
 | [0005](0005-hotfix-via-version-json.md) | Hotfixes críticos vía `version.json` | Accepted |
 | [0006](0006-dialogos-nativos-zenity.md) | Diálogos nativos zenity con fallback QFileDialog | Accepted |
+| [0007](0007-repositorio-flatpak-dedicado.md) | Repositorio Flatpak dedicado `CianovaTeam/flatpak-app` | Accepted |

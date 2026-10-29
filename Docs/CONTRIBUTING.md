@@ -95,6 +95,7 @@ Las decisiones arquitectónicas significativas se documentan como **ADRs** en `D
 | [0004](adr/0004-perfiles-con-symlinks.md) | Perfiles vía symlinks (`games/ → profiles/{name}/games/`) | Accepted |
 | [0005](adr/0005-hotfix-via-version-json.md) | Hotfixes críticos vía campo `hotfix` en `version.json` | Accepted |
 | [0006](adr/0006-dialogos-nativos-zenity.md) | Diálogos de archivos via zenity con fallback QFileDialog | Accepted |
+| [0007](adr/0007-repositorio-flatpak-dedicado.md) | Repositorio Flatpak dedicado `CianovaTeam/flatpak-app` | Accepted |
 
 > Nota: los ADR-0001–0004 son retro-documentados (decisiones tomadas antes de instaurar el convenio) y ofrecen el *porqué* de las reglas R1–R8 del `AGENTS.md` raíz.
 
@@ -107,8 +108,9 @@ El workflow `.github/workflows/release.yml` es `workflow_dispatch` con inputs: `
 - [ ] `VERSION_LAUNCHER` actualizada en `src/constants.py`
 - [ ] `Docs/Changelog.md` actualizado (formato Keep a Changelog + SemVer)
 - [ ] Versión puesta en el input `version` (y en la release del job AppImage)
-- [ ] Si es hotfix: `is_hotfix=true` + `hotfix_reason` describiendo el problema crítico; `version.json` se actualizará automáticamente en `gh-pages` con el bloque `hotfix`
-- [ ] Assets esperados al terminar: `.flatpak`, `.tar.gz`, `.AppImage` + repositorio Flatpak en gh-pages
+- [ ] Si es hotfix: `is_hotfix=true` + `hotfix_reason` describiendo el problema crítico; `version.json` se actualizará en ambos lados (gh-pages + `CianovaTeam/flatpak-app`) con el bloque `hotfix`
+- [ ] Assets esperados al terminar: `.flatpak`, `.tar.gz`, `.AppImage` + repositorio Flatpak en `CianovaTeam/flatpak-app` (main, servido vía Pages)
+- [ ] Secret `FLATPAK_APP_TOKEN` válido (push cross-repo al repo dedicado)
 
 ---
 

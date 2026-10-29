@@ -243,10 +243,13 @@ jobs:
             CianovaLauncher-${{ env.VERSION }}.tar.gz
             assets/flatpak/CianovaLauncher.flatpakrepo
 
-      # ── Update version.json on gh-pages root ──
-      # Uses the Contents API (no full clone of the 500MB flatpak repo).
-      # Hotfix fields let the launcher notify users even when the version string
-      # is unchanged (same-version re-release).
+      # ── Update version.json ──
+      # Dual-write durante la transición:
+      #   (a) launcher gh-pages  → compatibilidad con builds antiguos que
+      #       aún leen https://cianovalauncher.org/version.json
+      #   (b) CianovaTeam/flatpak-app (nuevo repositorio dedicado) → build
+      #       nuevos (UPDATE_CHECK_URL ya apunta allí). Token desde el
+      #       secret FLATPAK_APP_TOKEN.
       - name: Update version.json on gh-pages
         uses: actions/github-script@v8
         env:
@@ -254,6 +257,7 @@ jobs:
           IS_HOTFIX: ${{ github.event.inputs.is_hotfix || 'false' }}
           HOTFIX_REASON: ${{ github.event.inputs.hotfix_reason }}
           HOTFIX_FORCE: ${{ github.event.inputs.hotfix_force || 'false' }}
+          FLATPAK_APP_TOKEN: ${{ secrets.FLATPAK_APP_TOKEN }}
         with:
           script: |
             const version = process.env.VERSION.replace(/^v/, '');
@@ -266,15 +270,10 @@ jobs:
               return;
             }
 
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
-            const path = 'version.json';
-            const branch = 'gh-pages';
-
             let existing = { latest_version: '', prerelease: false };
             let sha;
             try {
-              const res = await github.rest.repos.getContent({ owner, repo, path, ref: branch });
+              const res = await github.rest.repos.getContent({ owner: context.repo.owner, repo: context.repo.repo, path: 'version.json', ref: 'gh-pages' });
               sha = res.data.sha;
               existing = JSON.parse(Buffer.from(res.data.content, 'base64').toString('utf-8'));
             } catch (e) {
@@ -301,21 +300,48 @@ jobs:
             }
 
             const content = Buffer.from(JSON.stringify(newData, null, 2) + '\n').toString('base64');
-            await github.rest.repos.createOrUpdateFileContents({
-              owner, repo, path,
-              message: `Update version.json to ${version}${isHotfix ? ' (hotfix)' : ''}`,
-              content,
-              branch,
-              sha,
-            });
-            core.info(`version.json actualizado en gh-pages (hotfix: ${isHotfix})`);
 
-      # ── Deploy Flatpak repo to gh-pages ──
-      - name: Deploy to gh-pages
+            // (a) gh-pages del launcher — compatibilidad con builds antiguos
+            await github.rest.repos.createOrUpdateFileContents({
+              owner: context.repo.owner, repo: context.repo.repo,
+              path: 'version.json',
+              message: `Update version.json to ${version}${isHotfix ? ' (hotfix)' : ''}`,
+              content, branch: 'gh-pages', sha,
+            });
+            core.info('version.json actualizado en gh-pages');
+
+            // (b) CianovaTeam/flatpak-app — repositorio dedicado
+            if (process.env.FLATPAK_APP_TOKEN) {
+              let faSha;
+              try {
+                const eq = await octokit.request('GET /repos/{owner}/{repo}/contents/{path}', {
+                  owner: 'CianovaTeam', repo: 'flatpak-app', path: 'version.json', ref: 'main',
+                  headers: { authorization: `token ${process.env.FLATPAK_APP_TOKEN}` },
+                });
+                faSha = eq.data.sha;
+              } catch (e) {
+                core.info('version.json no encontrado en flatpak-app, se creará.');
+              }
+              await octokit.request('PUT /repos/{owner}/{repo}/contents/{path}', {
+                owner: 'CianovaTeam', repo: 'flatpak-app', path: 'version.json',
+                message: `Update version.json to ${version}${isHotfix ? ' (hotfix)' : ''}`,
+                content, branch: 'main', sha: faSha,
+                headers: { authorization: `token ${process.env.FLATPAK_APP_TOKEN}` },
+              });
+              core.info('version.json actualizado en CianovaTeam/flatpak-app');
+            } else {
+              core.warning('FLATPAK_APP_TOKEN no definido: version.json solo actualizado en gh-pages');
+            }
+
+      # ── Deploy Flatpak repo a CianovaTeam/flatpak-app (main) ──
+      # Repositorio dedicado servido vía GitHub Pages:
+      # https://cianovateam.github.io/flatpak-app/repo_dist
+      - name: Deploy flatpak repo to flatpak-app
         uses: peaceiris/actions-gh-pages@v4
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: gh-pages
+          personal_token: ${{ secrets.FLATPAK_APP_TOKEN }}
+          external_repository: CianovaTeam/flatpak-app
+          publish_branch: main
           publish_dir: ./repo_dist
           destination_dir: ./repo_dist
           keep_files: true

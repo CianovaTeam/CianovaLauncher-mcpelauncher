@@ -393,7 +393,7 @@ Flujo del workflow de release (manual `workflow_dispatch`):
 4. Package portable → `CianovaLauncher-vX.X.X.tar.gz`
 5. Build AppImage firmado (x86_64)
 6. GitHub Release con todos los assets
-7. Deploy Flatpak repo a `gh-pages` + actualiza `version.json`
+7. Deploy Flatpak repo a `CianovaTeam/flatpak-app` (main, Pages) + dual-write `version.json` (gh-pages + flatpak-app)
 
 El `version.json` en `gh-pages` soporta campo `hotfix`:
 ```json
@@ -403,6 +403,11 @@ El `version.json` en `gh-pages` soporta campo `hotfix`:
   "hotfix": { "id": "unique-id", "title": "...", "body": "...", "force": false }
 }
 ```
+
+> **Migración repositorio Flatpak (ADR-0007, 2026-10-29):** el repo binario vive ahora en
+> `CianovaTeam/flatpak-app` (GitHub Pages, `https://cianovateam.github.io/flatpak-app/repo_dist`).
+> El deploy del workflow escribe allí; `version.json` se escribe en **ambos lados** (gh-pages
+> para builds antiguos, flatpak-app para builds nuevos) vía secret `FLATPAK_APP_TOKEN`.
 
 ---
 

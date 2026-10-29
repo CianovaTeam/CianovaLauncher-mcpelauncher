@@ -381,12 +381,16 @@ Singleton `Logger` basado en `logging.getLogger("CianovaLauncher")` + `RotatingF
 ```
 > Fuente de verdad: `finish-args` en `org.cianova.Launcher.yml`. El manifiesto además exporta env-vars Qt (`QT_QUICK_BACKEND=software`, rutas QML, `QTWEBENGINE_CHROMIUM_FLAGS`) vía `cianova-launcher.sh`.
 
-### Sistema de hotfix (`version.json` gh-pages)
-El workflow de Release recibe inputs `is_hotfix`, `hotfix_reason`, `hotfix_force`. Al publicar, actualiza `version.json` en `gh-pages` con un bloque opcional:
+### Sistema de hotfix (`version.json` repositorio flatpak-app)
+El workflow de Release recibe inputs `is_hotfix`, `hotfix_reason`, `hotfix_force`. Al publicar, actualiza `version.json` en **ambos lados** con un bloque opcional:
 ```json
 "hotfix": { "id": "hf-<sha1[12]>", "title": "...", "body": "...", "force": false }
 ```
 `src/core/update_checker.py` parsea ese campo de forma asíncrona (`QNetworkAccessManager`) y, si existe, muestra el aviso; el flag `force` lo hace bloqueante. `UPDATE_CHECK_URL` y `UPDATE_CHECK_INTERVAL` (86400s) están en `constants.py`.
+
+> **Ubicación:** la fuente nueva es `https://cianovateam.github.io/flatpak-app/version.json`
+> (repositorio dedicado `CianovaTeam/flatpak-app`, ADR-0007); durante la transición también se
+> actualiza el espejo `https://cianovalauncher.org/version.json` para builds antiguos.
 
 ---
 

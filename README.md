@@ -57,7 +57,7 @@ Descarga el archivo `CianovaLauncher.flatpakrepo` en **RELEASES** o **EXTRA** pa
 O añade manualmente con:
 - Añade el repositorio
 ```bash
-flatpak remote-add --user --if-not-exists CianovaLauncher https://cianovalauncher.org/CianovaLauncher.flatpakrepo
+flatpak remote-add --user --if-not-exists CianovaLauncher https://cianovateam.github.io/flatpak-app/CianovaLauncher.flatpakrepo
 ```
 
 - Asegurate de instalar los runtimes necesarios que puedes instalarlos manualmente con:
