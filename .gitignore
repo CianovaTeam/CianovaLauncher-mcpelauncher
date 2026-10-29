@@ -16,3 +16,6 @@ venv
 COMMAND.txt
 TEMPLATE_RELEASE.md
 bin/*
+
+# Agentes IA — notas locales (no commitear)
+.agents/*.local.md

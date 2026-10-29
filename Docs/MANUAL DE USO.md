@@ -1,7 +1,8 @@
-# 📘 MANUAL DE USO - CianovaLauncher v3.1
+# 📘 MANUAL DE USO - CianovaLauncher
 
-**Versión:** 3.1
+**Versión estable:** 3.2 · **Rama en desarrollo:** 4.0.0 (`feature/logs-tab`)
 **Desarrollador:** @PlaGaPlusDev, @Leimsoto y @DarkAnubis0100
+**Repositorio:** [CianovaTeam/CianovaLauncher-mcpelauncher](https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher)
 
 ---
 
