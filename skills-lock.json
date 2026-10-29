@@ -6,6 +6,30 @@
       "sourceType": "github",
       "skillPath": "skills/building-qt-apps/SKILL.md",
       "computedHash": "00a39f517a05dddf42c3063d28a135209a6628e1d0da4d4075cf4a258c3e427c"
+    },
+    "git-workflow-and-versioning": {
+      "source": "opencode-global",
+      "sourceType": "local",
+      "skillPath": "skills/git-workflow-and-versioning/SKILL.md",
+      "computedHash": "51677cf03845dd29d08ea4d3125665057b720aea3dccc572f25d8b172409ece6"
+    },
+    "code-review-and-quality": {
+      "source": "opencode-global",
+      "sourceType": "local",
+      "skillPath": "skills/code-review-and-quality/SKILL.md",
+      "computedHash": "bec431b759ff389e47b8d2c9d74e1981ff93cf5f3c36b4a3b6a71a75c250be2c"
+    },
+    "ci-cd-and-automation": {
+      "source": "opencode-global",
+      "sourceType": "local",
+      "skillPath": "skills/ci-cd-and-automation/SKILL.md",
+      "computedHash": "a6ed8ed56456b01ff8314c44eefc69897d9905ae4e06bb2b7036286efb79b5f0"
+    },
+    "documentation-and-adrs": {
+      "source": "opencode-global",
+      "sourceType": "local",
+      "skillPath": "skills/documentation-and-adrs/SKILL.md",
+      "computedHash": "b867bb80fb681257c7625ae59a0dfd849b1fc0f0a2f0338e7923f38030df9793"
     }
   }
 }
