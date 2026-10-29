@@ -473,8 +473,8 @@ jobs:
           cp -r libs_mc/lib/* "${APPDIR}/usr/share/mcpelauncher/lib/"
           cp libs_mc/gamecontrollerdb.txt "${APPDIR}/usr/share/mcpelauncher/"
 
-          cp org.cianova.Launcher.png "${APPDIR}/usr/share/icons/hicolor/256x256/apps/cianova-launcher.png"
-          cp org.cianova.Launcher.png "${APPDIR}/cianova-launcher.png"
+          cp assets/media/org.cianova.Launcher.png "${APPDIR}/usr/share/icons/hicolor/256x256/apps/cianova-launcher.png"
+          cp assets/media/org.cianova.Launcher.png "${APPDIR}/cianova-launcher.png"
 
           cat > "${APPDIR}/cianova-launcher.desktop" << 'DEOF'
           [Desktop Entry]
