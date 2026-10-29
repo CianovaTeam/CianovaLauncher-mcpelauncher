@@ -1,0 +1,77 @@
+# 📋 HANDOFF — Estado de preparación para el próximo desarrollo
+
+> **Propósito:** este documento es el punto de partida de la PRÓXIMA tanda de desarrollo.
+> Captura el snapshot del proyecto al 2026-10-29 y reserva el espacio para la instrucción del desarrollo a definir.
+> Para contexto general de agentes ver primero [`../AGENTS.md`](../AGENTS.md).
+
+---
+
+## 1. Snapshot del proyecto
+
+| Aspecto | Valor |
+|---------|-------|
+| Versión estable | 3.2 (`mainqt6`) |
+| Versión en curso | **4.0.0 `[Sin publicar]`** en `feature/logs-tab` |
+| HEAD al cierre | `1384aebe` (fix CI AppImage libzip + node24) |
+| Working tree | `Docs/Changelog.md` modificado (reescrito a Keep a Changelog + entrada 4.0.0), docs nuevos sin commit |
+| Su principal feature de la rama | Logs tab rediseñada (chunks + combo + indicadores), overhaul UI/i18n/perf (sep), hotfix system, dominio `cianovalauncher.org` (CianovaTeam) |
+| Pendiente antes de release | Ver checklist de cierre en la sección 6 |
+
+## 2. Documentación (fuente de verdad)
+
+| Doc | Estado |
+|-----|--------|
+| [`../AGENTS.md`](../AGENTS.md) | ✅ Verificado 2026-10-29 contra HEAD — onboarding, reglas R1–R8, flujos |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | ✅ Actualizada (Logs tab, hotfix, permisos Flatpak, utils/dialogs) |
+| [`USAGE.md`](USAGE.md) | ✅ Actualizada (run.sh, args, tests, dialogs) |
+| [`API_REFERENCE.md`](API_REFERENCE.md) | ✅ Actualizada (complementos: install_ops, worker, ui_utils, values, dialogs) |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | ✅ Convenio ADR + checklist release/hotfix |
+| [`adr/`](adr/README.md) | 🆕 6 ADRs (0001–0006) instaurando el convenio de decisiones |
+| `MANUAL DE USO.md` | ✅ Cabecera a 3.2/4.0.0 — contenido usuario aún con la Logs tab sin detallar |
+| `Docs/AGENTS.md` | ✅ Navegación extendida (Logs, hotfix, dialogs) |
+
+## 3. Deuda técnica / limpieza (candidatos para la próxima sesión)
+
+1. **`src/utils/dialogs.py::_run_zenity`** — `print()` que viola R6 (~línea 36). Cambiar a `logger.debug`. *(2 min)*
+2. **`run.sh`** — exporta `CIANOVA_DEBUG=1`, variable ya muerta en el código. Quitar o re-implementar. *(2 min)*
+3. **`build-flatpak.sh`** — pasos impresos desalineados (dice `[x/6]` y termina `[5/5]`). *Cosmético.*
+4. **`.github/workflows/release.yml`** — comentario de cabecera dice "jobs en paralelo" pero `appimage` tiene `needs: release`. *Cosmético.*
+5. **`VERSION_MANIFEST_URL`** en `constants.py` aún apunta a `PlaGaPlusDev/mcpelauncher-versiondb` — si se finaliza la migración a CianovaTeam, verificar/reempazar. *(verificar con owner)*
+6. **`install_ops.py::SleekVersionCard`** — widget Qt completo en `core/` (ADR pendiente de separar capa). Refactor mayor.
+7. **`settings_tab.py` 229 KB / `install_dialog.py` 128 KB** — candidatos a split por secciones. *(sesión dedicada)*
+8. **Type hints** — ausentes en código heredado; exigir en código nuevo (ya está en CONTRIBUTING).
+
+## 4. Riesgos conocidos / gotchas para el desarrollo entrante
+
+- **Imports circulares:** tocar `values.py`/`config_keys.py`/`ui_strings.py` = hojas, nunca importen del proyecto (ADR-0003 / regla R2).
+- **Config en threads:** siempre `app.config_manager.set/get` (RLock + debounce 400ms). R3.
+- **UI desde threads:** solo `QTimer.singleShot(0, ...)` o signals. R4.
+- **Flatpak:** toda lectura de rutas/placeholders pasa por `process_utils` (`is_running_in_flatpak`, `host_prefix`). R5.
+- **i18n:** strings nuevos = 7 archivos JSON (+ fallback `ui_strings.py`), uso `c.t()`. R7.
+- **Modo de branches NO contiguos:** `main`, `mainqt5`, `mainqt6`, `feature/logs-tab` y `gh-pages` viven en el mismo repo pero **el deploy de gh-pages se hace únicamente desde el workflow** y el versionado web vive en CianovaLaunREPO — no pushear manualmente nada de gh-pages desde `mainqt*`.
+
+## 5. Próximo desarrollo (RESERVA)
+
+> **Esta sección está reservada para la instrucción del próximo desarrollo que se definirá a continuación.**
+
+```
+### Objetivo
+    (por definir)
+
+### Alcance / criterios de aceptación
+    (por definir)
+
+### Módulos estimados a tocar
+    (por definir)
+
+### Plan de tarea
+    (por definir)
+```
+
+## 6. Checklist de cierre post-desarrollo
+
+- [ ] Tests en verde: `python -m pytest tests/ -v`
+- [ ] `Docs/Changelog.md` actualizado (Keep a Changelog, version correcta)
+- [ ] ADR nuevo si la decisión es significativa (ver convenio en `CONTRIBUTING.md`)
+- [ ] Mapas de módulos actualizados en `AGENTS.md` si hay módulos nuevos
+- [ ] `VERSION_LAUNCHER` + release flags listos si toca publicar
