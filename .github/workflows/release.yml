@@ -22,6 +22,10 @@
 # ── How to trigger ──
 #   git tag v3.1.0
 #   git push origin v3.1.0
+#
+# ── Dry-run (modo ensayo, vía workflow_dispatch con dry_run=true) ──
+#   Compila flatpak + tar.gz + AppImage y los sube como artifacts del run.
+#   NO crea release/draft, NO actualiza version.json, NO deploya repo_dist.
 
 name: Release
 
@@ -52,6 +56,11 @@ on:
         required: false
         type: boolean
         default: false
+      dry_run:
+        description: "Modo ensayo: NO publica release, NO toca version.json ni repo_dist (flatpak-app). Solo sube artefactos."
+        required: false
+        type: boolean
+        default: false
 
   # ── Uncomment when ready for automatic release on tag push ──
   # push:
@@ -63,6 +72,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       VERSION: ${{ github.event.inputs.version || github.ref_name }}
+      DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -230,6 +240,7 @@ jobs:
              found {print}' Docs/Changelog.md > Docs/Changelog-current.md
 
       - name: Create Release
+        if: env.DRY_RUN != 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.VERSION }}
@@ -243,6 +254,19 @@ jobs:
             CianovaLauncher-${{ env.VERSION }}.tar.gz
             assets/flatpak/CianovaLauncher.flatpakrepo
 
+      # ── Dry-run: subir artefactos como workflow artifact (no publica nada) ──
+      - name: Upload dry-run artifacts
+        if: env.DRY_RUN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dry-run-${{ env.VERSION }}
+          path: |
+            CianovaLauncher-${{ env.VERSION }}.flatpak
+            CianovaLauncher-${{ env.VERSION }}.tar.gz
+            assets/flatpak/CianovaLauncher.flatpakrepo
+          if-no-files-found: warn
+          retention-days: 7
+
       # ── Update version.json ──
       # Dual-write durante la transición:
       #   (a) launcher gh-pages  → compatibilidad con builds antiguos que
@@ -251,6 +275,7 @@ jobs:
       #       nuevos (UPDATE_CHECK_URL ya apunta allí). Token desde el
       #       secret FLATPAK_APP_TOKEN.
       - name: Update version.json on gh-pages
+        if: env.DRY_RUN != 'true'
         uses: actions/github-script@v8
         env:
           VERSION: ${{ env.VERSION }}
@@ -337,6 +362,7 @@ jobs:
       # Repositorio dedicado servido vía GitHub Pages:
       # https://cianovateam.github.io/flatpak-app/repo_dist
       - name: Deploy flatpak repo to flatpak-app
+        if: env.DRY_RUN != 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           personal_token: ${{ secrets.FLATPAK_APP_TOKEN }}
@@ -351,6 +377,7 @@ jobs:
     needs: release
     env:
       VERSION: ${{ github.event.inputs.version || github.ref_name }}
+      DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -548,9 +575,19 @@ jobs:
             "CianovaLauncher-${VERSION}-x86_64.AppImage"
 
       - name: Upload AppImage to Release
+        if: env.DRY_RUN != 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.VERSION }}
           files: CianovaLauncher-${{ env.VERSION }}-x86_64.AppImage
           fail_on_unmatched_files: false
           overwrite_files: true
+
+      # ── Dry-run: subir el AppImage como artefacto ──
+      - name: Upload AppImage artifact
+        if: env.DRY_RUN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dry-run-appimage-${{ env.VERSION }}
+          path: CianovaLauncher-${{ env.VERSION }}-x86_64.AppImage
+          retention-days: 7
