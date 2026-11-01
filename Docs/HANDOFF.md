@@ -68,6 +68,49 @@
     (por definir)
 ```
 
+### PLAN (borrador, sin implementar): repositorio de noticias para el carrusel
+
+Estado: **solo plan** (2026-11-01). Reemplazar los items hardcodeados de
+`NewsCarouselCard._get_items()` (play_tab.py) por un feed remoto gestionado
+en su propio repositorio.
+
+Repositorio nuevo (p.ej. `CianovaTeam/launcher-news`, branch `main` servido
+vía GitHub Pages o raw):
+```
+launcher-news/
+├── news.json                  ← feed (último primeiro, límite ~10 items)
+└── banners/<id>.png|.jpg      ← imágenes referenciadas por URL absoluta
+```
+Schema de cada item:
+```json
+{
+  "id": "spring-to-life",
+  "title": "texto corto (título)",
+  "desc": "texto largo breve (descripción, ~2 líneas)",
+  "image": "https://.../banners/spring.jpg",   // opcional; si falta → placeholder
+  "link": "https://..."                        // opcional (clic banner/título)
+}
+```
+Workflows del repo del feed:
+- `publish.yml`: workflow_dispatch o push a `news.json`/banners → valida schema
+  (título corto, imagen 16:5 aprox., tamaño < X MB) y despliega a Pages
+- opcional: "borrador" branch → PR review antes de publicar
+
+Consumo en el launcher:
+- `play_tab.NewsCarouselCard` fetch con `QNetworkAccessManager` (no bloquear UI);
+  fallback offline → items hardcodeados actuales (compatibilidad)
+- URL base del feed en `constants.py` (similar a `UPDATE_CHECK_URL`)
+- sin caché agresiva; respetar `UPDATE_CHECK_INTERVAL`-style throttle
+
+Criterios de aceptación (cuando se implemente):
+- carrusel muestra noticias del feed, con título/desc/imagen por item y dots N
+- sin red: muestra fallback local sin crash
+- feed invalido/retardo → no bloquea el arranque del launcher
+```
+
+> **Nota:** el bloque PLAN se elimina cuando este desarrollo entre en ejecución
+> (se moverá a su propia sección activa).
+
 ## 6. Checklist de cierre post-desarrollo
 
 - [ ] Tests en verde: `python -m pytest tests/ -v`
