@@ -25,6 +25,31 @@ from src.gui import custom_dialogs as messagebox
 from src.utils.process_utils import open_folder
 
 
+# Contracts between addon_manager.scan_all_addons() and this tab use different
+# key names (folder/description/icon_path vs type/desc/icon). Normalize once,
+# here, so the rest of the tab can rely on the card contract.
+_PACK_FOLDER_TO_TYPE = {"resource_packs": "rp", "behavior_packs": "bp"}
+
+
+def normalize_pack_items(raw_addons):
+    """
+    Convert addon dicts from addon_manager.scan_all_addons() into the pack-card
+    contract: only RP/BP entries (worlds/skins are shown in their own views),
+    with `type` ("rp"/"bp"), `desc` and `icon` aliases added.
+    """
+    normalized = []
+    for item in raw_addons:
+        ptype = _PACK_FOLDER_TO_TYPE.get(item.get("folder"))
+        if ptype is None:
+            continue
+        entry = dict(item)
+        entry["type"] = ptype
+        entry["desc"] = item.get("description") or ""
+        entry["icon"] = item.get("icon_path")
+        normalized.append(entry)
+    return normalized
+
+
 class PackActionWorker(QThread):
     """Background worker for pack actions like toggle, delete, or install."""
     finished = Signal(object)
@@ -615,8 +640,9 @@ class PacksTab(QWidget):
         self._packs_scan_worker.start()
 
     def _on_packs_loaded(self, raw_addons):
-        # Filter only rp and bp (exclude worlds).
-        self._all_packs = [item for item in raw_addons if item.get("type") in ("rp", "bp")]
+        # Normalize once (folder→type rp/bp, description→desc, icon_path→icon)
+        # and drop worlds/skins; they are listed in their own views.
+        self._all_packs = normalize_pack_items(raw_addons)
         self._packs_scan_worker = None
         self.render_cards()
         if self._packs_scan_pending:
