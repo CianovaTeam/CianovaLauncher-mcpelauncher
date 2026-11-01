@@ -389,6 +389,7 @@ class PacksTab(QWidget):
         self._current_filter = "all"  # 'all', 'rp', 'bp'
         self._packs_scan_worker = None
         self._packs_scan_pending = False
+        self._displayed_sig = None  # signature of packs currently rendered
 
         self._main_layout = QVBoxLayout(self)
         self._main_layout.setContentsMargins(28, 24, 28, 20)
@@ -644,6 +645,16 @@ class PacksTab(QWidget):
         # and drop worlds/skins; they are listed in their own views.
         self._all_packs = normalize_pack_items(raw_addons)
         self._packs_scan_worker = None
+        # Rebuild cards only if the scan result actually changed: every
+        # section switch re-runs the scan and tearing down + recreating the
+        # card grid is the expensive part.
+        new_sig = tuple((p.get("path"), p.get("enabled"), p.get("type")) for p in self._all_packs)
+        if new_sig == self._displayed_sig:
+            if self._packs_scan_pending:
+                self._packs_scan_pending = False
+                self.load_packs()
+            return
+        self._displayed_sig = new_sig
         self.render_cards()
         if self._packs_scan_pending:
             self._packs_scan_pending = False

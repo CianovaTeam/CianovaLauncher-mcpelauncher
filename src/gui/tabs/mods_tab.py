@@ -764,6 +764,7 @@ class ModsTab(QWidget):
         self._moddb_data = None
         self._moddb_worker = None
         self._moddb_loading = False
+        self._displayed_sig = None  # signature of installed mods currently rendered
 
         # Search debounce: rebuilding every card on each keystroke pulled full
         # QPixmap re-decodes (see render_*_cards); 250 ms matches the legacy
@@ -1103,7 +1104,16 @@ class ModsTab(QWidget):
         if self._moddb_data is None and not self._moddb_loading:
             self._fetch_moddb_online()
 
-        self.render_all()
+        # Rebuild installed cards only if the scan result changed: every
+        # section switch re-runs the scan and clearing + recreating the grid
+        # (with pixmaps) is the expensive part.
+        new_sig = tuple(
+            (m.get("path"), m.get("launch", True), m.get("name"))
+            for m in mods
+        )
+        if new_sig != self._displayed_sig:
+            self._displayed_sig = new_sig
+            self.render_all()
 
         if self._mods_scan_pending:
             self._mods_scan_pending = False

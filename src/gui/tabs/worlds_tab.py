@@ -643,6 +643,7 @@ class WorldsTab(QWidget):
         self._world_scan_worker = None
         self._world_scan_pending = False
         self._world_import_worker = None
+        self._displayed_sig = None  # signature of worlds currently rendered
 
         self._main_layout = QVBoxLayout(self)
         self._main_layout.setContentsMargins(28, 24, 28, 20)
@@ -823,9 +824,21 @@ class WorldsTab(QWidget):
         worker.start()
 
     def _on_worlds_loaded(self, worlds):
-        clear_layout(self.grid_layout)
+        # Rebuild the grid only if the scan result actually changed: every
+        # section switch re-runs the scan, and tearing down + recreating N
+        # cards with pixmaps is the expensive part.
+        new_sig = tuple((w.get("folder_path"), w.get("name")) for w in worlds)
         count = len(worlds)
         self._current_count = count
+        if new_sig == self._displayed_sig:
+            self._world_scan_worker = None
+            if self._world_scan_pending:
+                self._world_scan_pending = False
+                self.load_worlds()
+            return
+        self._displayed_sig = new_sig
+
+        clear_layout(self.grid_layout)
         self.lbl_count.setText(c.t("UI_WORLDS_COUNT_LABEL", count=count, plural="s" if count != 1 else ""))
 
         if count == 0:

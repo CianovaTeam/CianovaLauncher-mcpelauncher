@@ -1436,6 +1436,7 @@ class ScreenshotsTab(QWidget):
         self.app = app
         self._screenshot_scan_worker = None
         self._screenshot_scan_pending = False
+        self._displayed_sig = None  # signature of screenshots currently rendered
 
         self._main_layout = QVBoxLayout(self)
         self._main_layout.setContentsMargins(28, 24, 28, 20)
@@ -1556,9 +1557,22 @@ class ScreenshotsTab(QWidget):
         worker.start()
 
     def _on_screenshots_loaded(self, entries):
-        clear_layout(self.grid_layout)
+        # Rebuild the gallery only if the scan result actually changed: every
+        # section switch re-runs the scan and rebuilding cards decodes pixmaps.
+        new_sig = tuple(
+            (e.get("path"), e.get("date_str"), e.get("size_kb")) for e in entries
+        )
         count = len(entries)
         self._current_count = count
+        if new_sig == self._displayed_sig:
+            self._screenshot_scan_worker = None
+            if self._screenshot_scan_pending:
+                self._screenshot_scan_pending = False
+                self.load_screenshots()
+            return
+        self._displayed_sig = new_sig
+
+        clear_layout(self.grid_layout)
         self.lbl_count.setText(
             c.t("UI_SCREENSHOTS_COUNT_LABEL", count=count, plural="s" if count != 1 else "")
         )
