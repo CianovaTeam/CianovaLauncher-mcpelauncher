@@ -603,6 +603,16 @@ class ScreenshotMiniEditorDialog(QDialog):
             self.base_pil_image = None
             self.original_raw_image = None
 
+        # Preview processing runs at reduced resolution: without this, every
+        # slider tick did a full-res PIL pipeline + tobytes on screenshots
+        # (1080p–4K), freezing the GUI thread for seconds.
+        self._preview_source = None
+        self._rebuild_preview_source()
+        self._preview_debounce = QTimer(self)
+        self._preview_debounce.setSingleShot(True)
+        self._preview_debounce.setInterval(90)
+        self._preview_debounce.timeout.connect(lambda: self._update_preview())
+
         self.resize(980, 640)
 
         self._layout = QVBoxLayout(self)
@@ -884,6 +894,19 @@ class ScreenshotMiniEditorDialog(QDialog):
         else:
             self.btn_apply_crop.setStyleSheet("")
 
+    def _rebuild_preview_source(self):
+        """Re-derive the downscaled working image from the current base image."""
+        MAX_PREVIEW_SIDE = 900
+        self._preview_source = None
+        if self.base_pil_image:
+            w, h = self.base_pil_image.size
+            scale = min(1.0, MAX_PREVIEW_SIDE / float(max(w, h)))
+            if scale < 1.0:
+                self._preview_source = self.base_pil_image.resize(
+                    (max(1, int(w * scale)), max(1, int(h * scale))))
+            else:
+                self._preview_source = self.base_pil_image.copy()
+
     def _apply_crop(self):
         if not self.base_pil_image:
             return
@@ -901,12 +924,14 @@ class ScreenshotMiniEditorDialog(QDialog):
                 self.rotation_angle = 0
 
             self.base_pil_image = self.base_pil_image.crop(pixel_rect)
+            self._rebuild_preview_source()
             self.preview_widget.reset_crop()
             self._update_preview()
 
     def _undo_crop(self):
         if self.crop_history:
             self.base_pil_image = self.crop_history.pop()
+            self._rebuild_preview_source()
             self.btn_undo_crop.setEnabled(len(self.crop_history) > 0)
             self.preview_widget.reset_crop()
             self._update_preview()
@@ -914,6 +939,7 @@ class ScreenshotMiniEditorDialog(QDialog):
     def _reset_all(self):
         if self.original_raw_image:
             self.base_pil_image = self.original_raw_image.copy()
+            self._rebuild_preview_source()
             self.crop_history.clear()
             self.btn_undo_crop.setEnabled(False)
             self.rotation_angle = 0
@@ -937,12 +963,16 @@ class ScreenshotMiniEditorDialog(QDialog):
     def _on_brightness_change(self, val):
         self.brightness_val = val
         self.lbl_bright_val.setText(f"{'+' if val > 0 else ''}{val}")
-        self._update_preview()
+        self._schedule_preview()
 
     def _on_contrast_change(self, val):
         self.contrast_val = val
         self.lbl_contrast_val.setText(f"{'+' if val > 0 else ''}{val}")
-        self._update_preview()
+        self._schedule_preview()
+
+    def _schedule_preview(self):
+        """Debounced preview refresh so slider drags don't queue full rerenders."""
+        self._preview_debounce.start()
 
     def _set_filter(self, name):
         self.active_filter = name
@@ -978,10 +1008,18 @@ class ScreenshotMiniEditorDialog(QDialog):
                     }}
                 """)
 
-    def _get_processed_pil_image(self):
-        if not self.base_pil_image:
+    def _get_processed_pil_image(self, use_preview=False):
+        """Process the image with the current settings.
+
+        ``use_preview=True`` runs the pipeline on the downscaled preview copy
+        (fast, used by _update_preview); default False processes the full-
+        resolution base image (used by crop math and saving, where exact
+        pixel coordinates matter).
+        """
+        source = self._preview_source if (use_preview and self._preview_source) else self.base_pil_image
+        if not source:
             return None
-        img = self.base_pil_image.copy()
+        img = source.copy()
 
         # 1. Rotate
         if self.rotation_angle != 0:
@@ -1011,7 +1049,7 @@ class ScreenshotMiniEditorDialog(QDialog):
         return img
 
     def _update_preview(self):
-        pil_img = self._get_processed_pil_image()
+        pil_img = self._get_processed_pil_image(use_preview=True)
         if pil_img:
             rgb_bytes = pil_img.tobytes("raw", "RGB")
             qimg = QImage(rgb_bytes, pil_img.width, pil_img.height, pil_img.width * 3, QImage.Format_RGB888)

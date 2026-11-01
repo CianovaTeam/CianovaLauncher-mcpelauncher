@@ -491,6 +491,33 @@ class GooglePlayLoginButton(QPushButton):
 
         painter.end()
 
+class SessionCheckWorker(QThread):
+    """Runs google session verification off the UI thread.
+
+    check_google_session() falls back to a gplayver subprocess with a 3 s
+    timeout when no token files exist (exactly the situation while the user
+    is logging in) — calling it from the 1 s poll timer froze the GUI.
+    """
+    done = Signal(bool)
+
+    def __init__(self, app, parent=None):
+        super().__init__(parent)
+        self.app = app
+
+    def run(self):
+        result = False
+        try:
+            logic = getattr(self.app, "logic", None)
+            if logic:
+                if hasattr(logic, "check_google_session"):
+                    result = logic.check_google_session(self.app)
+                elif hasattr(logic, "is_google_authenticated"):
+                    result = logic.is_google_authenticated(self.app)
+        except Exception:
+            result = False
+        self.done.emit(bool(result))
+
+
 def _fetch_remote_json_with_cache(url: str, cache_filename: str, timeout: int = 6, max_retries: int = 2):
     """
     Fetches JSON from remote URL with resilient retries, mirror fallback (e.g. jsDelivr CDN),
@@ -968,7 +995,7 @@ class SleekSearchableVersionPopup(QWidget):
                 border: 1.5px solid {accent};
             }}
         """)
-        self.entry_search.textChanged.connect(self._filter_list)
+        self.entry_search.textChanged.connect(self._debounce_filter)
         main_layout.addWidget(self.entry_search)
 
         # 2. Scroll Area
@@ -1022,6 +1049,20 @@ class SleekSearchableVersionPopup(QWidget):
             self.list_layout.addWidget(lbl_empty)
 
         self.list_layout.addStretch()
+
+    def _debounce_filter(self, text):
+        # Debounce: the manifest has hundreds of entries; rebuilding the whole
+        # list per keystroke also re-decodes each row's icon.
+        if not hasattr(self, "_filter_timer"):
+            self._filter_timer = QTimer(self)
+            self._filter_timer.setSingleShot(True)
+            self._filter_timer.setInterval(200)
+            self._filter_timer.timeout.connect(self._run_pending_filter)
+        self._pending_filter_text = text
+        self._filter_timer.start()
+
+    def _run_pending_filter(self):
+        self._populate_list(getattr(self, "_pending_filter_text", ""))
 
     def _filter_list(self, text):
         self._populate_list(text)
@@ -1812,33 +1853,51 @@ class GooglePlayTab(QWidget):
 
     def _check_login_status(self):
         """Periodic poll to check if the user completed authentication in the browser."""
-        is_auth = False
-        if hasattr(self.app, "logic") and hasattr(self.app.logic, "check_google_session"):
-            is_auth = self.app.logic.check_google_session(self.app)
-        elif hasattr(self.app, "logic") and hasattr(self.app.logic, "is_google_authenticated"):
-            is_auth = self.app.logic.is_google_authenticated(self.app)
+        def on_poll_auth(auth):
+            if auth:
+                if hasattr(self, "_login_poll_timer") and self._login_poll_timer.isActive():
+                    self._login_poll_timer.stop()
+                self.update_session_status()
 
-        if is_auth:
-            if hasattr(self, "_login_poll_timer") and self._login_poll_timer.isActive():
-                self._login_poll_timer.stop()
-            self.update_session_status()
+        self._run_session_check(on_poll_auth)
 
     def update_session_status(self):
-        """Update session status pill and button state based on Google authentication."""
-        try:
-            is_authenticated = False
-            raw_email = ""
-            if hasattr(self.app, "logic"):
-                if hasattr(self.app.logic, "check_google_session"):
-                    is_authenticated = self.app.logic.check_google_session(self.app)
-                elif hasattr(self.app.logic, "is_google_authenticated"):
-                    is_authenticated = self.app.logic.is_google_authenticated(self.app)
+        """Update session status pill and button state (verification off-thread)."""
+        logic = getattr(self.app, "logic", None) if self.app else None
+        if logic and (hasattr(logic, "check_google_session") or hasattr(logic, "is_google_authenticated")):
+            self._run_session_check(self._apply_session_status)
+        else:
+            self._apply_session_status(False)
 
-                if is_authenticated:
-                    if hasattr(self.app.logic, "get_google_session_email"):
-                        raw_email = self.app.logic.get_google_session_email(self.app) or ""
-                    elif hasattr(self.app.logic, "get_google_email"):
-                        raw_email = self.app.logic.get_google_email(self.app) or ""
+    def _run_session_check(self, on_done):
+        """Run session verification in a QThread.
+
+        check_google_session() falls back to a gplayver subprocess (3 s
+        timeout) when no token files exist — it froze the GUI thread when
+        called from update_session_status/_check_login_status.
+        """
+        worker = getattr(self, "_session_worker", None)
+        if worker and worker.isRunning():
+            return
+        self._session_worker = SessionCheckWorker(self.app)
+        self._session_worker.done.connect(on_done)
+        self._session_worker.finished.connect(
+            lambda w=self._session_worker: self._clear_session_worker(w))
+        self._session_worker.start()
+
+    def _clear_session_worker(self, w):
+        if getattr(self, "_session_worker", None) is w:
+            self._session_worker = None
+
+    def _apply_session_status(self, is_authenticated):
+        try:
+            raw_email = ""
+            logic = getattr(self.app, "logic", None) if self.app else None
+            if logic and is_authenticated:
+                if hasattr(logic, "get_google_session_email"):
+                    raw_email = logic.get_google_session_email(self.app) or ""
+                elif hasattr(logic, "get_google_email"):
+                    raw_email = logic.get_google_email(self.app) or ""
 
             is_dark = getattr(self.app, "is_dark_mode", True) if self.app else True
 

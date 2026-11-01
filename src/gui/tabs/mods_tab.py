@@ -765,6 +765,18 @@ class ModsTab(QWidget):
         self._moddb_worker = None
         self._moddb_loading = False
 
+        # Search debounce: rebuilding every card on each keystroke pulled full
+        # QPixmap re-decodes (see render_*_cards); 250 ms matches the legacy
+        # AddonManagerDialog behavior.
+        self._search_timer = QTimer(self)
+        self._search_timer.setSingleShot(True)
+        self._search_timer.setInterval(250)
+        self._search_timer.timeout.connect(self.render_installed_cards)
+        self._search_timer_down = QTimer(self)
+        self._search_timer_down.setSingleShot(True)
+        self._search_timer_down.setInterval(250)
+        self._search_timer_down.timeout.connect(self.render_moddb_cards)
+
         self._main_layout = QVBoxLayout(self)
         self._main_layout.setContentsMargins(28, 20, 28, 16)
         self._main_layout.setSpacing(12)
@@ -841,7 +853,7 @@ class ModsTab(QWidget):
         self.entry_search_inst.setPlaceholderText(c.t("UI_MODS_SEARCH_INSTALLED"))
         self.entry_search_inst.setFixedWidth(220)
         self.entry_search_inst.setFixedHeight(30)
-        self.entry_search_inst.textChanged.connect(self.render_installed_cards)
+        self.entry_search_inst.textChanged.connect(self._debounce_filter_installed)
         row_inst_bar.addWidget(self.entry_search_inst)
 
         self.lbl_installed_count = QLabel()
@@ -899,7 +911,7 @@ class ModsTab(QWidget):
         self.entry_search_down.setPlaceholderText(c.t("UI_MODS_SEARCH_DOWNLOAD"))
         self.entry_search_down.setFixedWidth(220)
         self.entry_search_down.setFixedHeight(30)
-        self.entry_search_down.textChanged.connect(self.render_moddb_cards)
+        self.entry_search_down.textChanged.connect(self._debounce_filter_moddb)
         row_down_bar.addWidget(self.entry_search_down)
 
         self.lbl_moddb_count = QLabel()
@@ -1228,6 +1240,12 @@ class ModsTab(QWidget):
                     background-color: {adjust_color(accent, 1.15)};
                 }}
             """)
+
+    def _debounce_filter_installed(self, _text):
+        self._search_timer.start()
+
+    def _debounce_filter_moddb(self, _text):
+        self._search_timer_down.start()
 
     def render_installed_cards(self):
         clear_layout(self.grid_installed)

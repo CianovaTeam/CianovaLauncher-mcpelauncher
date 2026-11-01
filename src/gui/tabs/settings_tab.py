@@ -5045,8 +5045,9 @@ class SettingsTab(QWidget):
         for k, btn in self.modes.items():
             btn.setChecked(k == mode_key)
         self.app.config_manager.set(c.CONFIG_KEY_APPEARANCE, mode_key)
+        # apply_theme_settings() already refreshes per-widget styles — calling
+        # it here doubled ~100+ setStyleSheet calls per theme click.
         self.app.apply_theme_settings()
-        self._refresh_per_widget_styles()
 
     def on_theme_change(self, display_name):
         theme_key = self.combo_theme.currentData() or "blue"
@@ -5066,9 +5067,12 @@ class SettingsTab(QWidget):
         language_manager.load_language(lang_code)
         self.app.retranslate_all()
 
-    def on_scale_change(self, value):
-        self.app.config[c.CONFIG_KEY_UI_SCALE] = value
-        self.app.config_manager.save_config()
+    def on_scale_change(self, value=None):
+        # SleekComboBox emits the display text ("1.5 (150%)"), which Qt can't
+        # parse as QT_SCALE_FACTOR — persist the item data instead. (Also R3:
+        # go through config_manager.set instead of a raw dict write.)
+        scale = self.combo_scale.currentData() or "1.0"
+        self.app.config_manager.set(c.CONFIG_KEY_UI_SCALE, str(scale))
 
     def on_section_opacity_change(self):
         val = self.slider_section_opacity.value()

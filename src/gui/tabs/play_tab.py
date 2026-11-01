@@ -2104,33 +2104,30 @@ class PlayTab(QWidget):
         """Switch sidebar to Mundos and display the worlds manager."""
         if hasattr(self, "sidebar_nav_group") and self.sidebar_nav_group._current_index != 2:
             self.sidebar_nav_group.setCurrentIndex(2)
+        # QStackedWidget fires showEvent on the subview, which already runs
+        # load_worlds() — no explicit call (it used to schedule 2 scans).
         self.content_stack.setCurrentIndex(2)
-        if hasattr(self, "view_worlds") and hasattr(self.view_worlds, "load_worlds"):
-            self.view_worlds.load_worlds()
 
     def show_packs_view(self):
         """Switch sidebar to Packs and display the RP/BP manager."""
         if hasattr(self, "sidebar_nav_group") and self.sidebar_nav_group._current_index != 3:
             self.sidebar_nav_group.setCurrentIndex(3)
+        # showEvent in PacksTab already runs load_packs() (see show_worlds_view).
         self.content_stack.setCurrentIndex(3)
-        if hasattr(self, "view_packs") and hasattr(self.view_packs, "load_packs"):
-            self.view_packs.load_packs()
 
     def show_mods_view(self):
         """Switch sidebar to Mods and display the MCPELauncher mods manager."""
         if hasattr(self, "sidebar_nav_group") and self.sidebar_nav_group._current_index != 4:
             self.sidebar_nav_group.setCurrentIndex(4)
+        # showEvent in ModsTab already runs load_mods() (see show_worlds_view).
         self.content_stack.setCurrentIndex(4)
-        if hasattr(self, "view_mods") and hasattr(self.view_mods, "load_mods"):
-            self.view_mods.load_mods()
 
     def show_screenshots_view(self):
         """Switch sidebar to Capturas and display the screenshots gallery."""
         if hasattr(self, "sidebar_nav_group") and self.sidebar_nav_group._current_index != 5:
             self.sidebar_nav_group.setCurrentIndex(5)
+        # showEvent in ScreenshotsTab already runs load_screenshots().
         self.content_stack.setCurrentIndex(5)
-        if hasattr(self, "view_screenshots") and hasattr(self.view_screenshots, "load_screenshots"):
-            self.view_screenshots.load_screenshots()
 
     @property
     def version_var(self):
