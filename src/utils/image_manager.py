@@ -1,12 +1,16 @@
 import os
+from collections import OrderedDict
 from PIL import Image
 from PySide6.QtGui import QPixmap, QImage, QIcon
 from src.utils.resource_path import resource_path
 from src.utils.logger import logger
 
 class ImageManager:
-    _cache = {}
-    _max_cache_size = 50
+    # LRU cache keyed on (filename, size). Sized generously: with many versions
+    # and icon variants a small cache thrashed (constant reload of large
+    # pixmaps during view/theme refreshes).
+    _cache = OrderedDict()
+    _max_cache_size = 150
 
     @classmethod
     def clear_cache(cls):
@@ -26,6 +30,7 @@ class ImageManager:
             size = (size, size)
         cache_key = (filename, size)
         if cache_key in cls._cache:
+            cls._cache.move_to_end(cache_key)
             return cls._cache[cache_key]
 
         # If filename is already an absolute path, use it directly
@@ -63,7 +68,7 @@ class ImageManager:
                         pixmap = pixmap.scaled(size[0], size[1], Qt.KeepAspectRatio, Qt.SmoothTransformation)
 
                     if len(cls._cache) >= cls._max_cache_size:
-                        cls._cache.pop(next(iter(cls._cache)))
+                        cls._cache.popitem(last=False)
 
                     cls._cache[cache_key] = pixmap
                     return pixmap

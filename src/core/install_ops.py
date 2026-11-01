@@ -309,6 +309,9 @@ def clear_layout(layout):
 def refresh_version_list(app):
     """Rebuild the version card list in the play tab from the installed versions."""
     from .version_ops import resolve_version as _resolve_ver
+    # Version dirs can be reinstalled/replaced between refreshes (same name,
+    # new content) — drop stale cached resolutions before rebuilding.
+    _resolve_ver.cache_clear()
     clear_layout(app.play_tab.version_list_layout)
 
     app.version_cards = {}

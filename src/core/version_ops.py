@@ -1,3 +1,4 @@
+import functools
 import json
 import os
 import sys
@@ -73,8 +74,14 @@ def get_installed_versions(app):
         return []
 
 
+@functools.lru_cache(maxsize=128)
 def resolve_version(path):
-    """Extract the real Minecraft version string from directory name, version_name.txt, or resource/behavior packs."""
+    """Extract the real Minecraft version string from directory name, version_name.txt, or resource/behavior packs.
+
+    Cached per directory (dir scans + manifest reads are the hot path when
+    rebuilding the version list). Call ``resolve_version.cache_clear()`` after
+    modifying an installation's pack folders if you need to re-resolve it.
+    """
     try:
         # 1. version_name.txt or version.txt
         for vfname in ["version_name.txt", "version.txt"]:
