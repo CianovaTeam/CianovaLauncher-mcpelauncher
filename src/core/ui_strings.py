@@ -249,6 +249,7 @@ UI_SECTION_COMPATIBILITY = "Compatibilidad"
 UI_LOG_VIEWER_LABEL = "Logs:"
 UI_LOG_LIVE_SESSION = "Sesión actual"
 UI_LOG_PREV_SESSION = "Sesión"
+UI_LOG_HEADER_SUB = "Historial de sesiones y salida en vivo"
 UI_BUTTON_EXPORT_LOG = "Exportar"
 UI_EXPORT_LOG_TITLE = "Guardar Log"
 

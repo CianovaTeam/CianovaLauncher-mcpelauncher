@@ -519,6 +519,7 @@
     "UI_LOCAL_BINARY_NOT_FOUND": "No s'ha trobat el binari local a: {local_bin}",
     "UI_LOG_LIVE_SESSION": "Sessió actual",
     "UI_LOG_PREV_SESSION": "Sessió",
+    "UI_LOG_HEADER_SUB": "Historial de sessions i sortida en directe",
     "UI_LOG_VIEWER_LABEL": "Logs:",
     "UI_MAIN_LAUNCHER_LABEL": "Llançador principal",
     "UI_MANAGE_EXISTING_SHORTCUTS": "Gestionar existents:",

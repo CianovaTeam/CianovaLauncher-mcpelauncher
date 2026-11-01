@@ -519,6 +519,7 @@
     "UI_LOCAL_BINARY_NOT_FOUND": "Local binary not found at: {local_bin}",
     "UI_LOG_LIVE_SESSION": "Current session",
     "UI_LOG_PREV_SESSION": "Session",
+    "UI_LOG_HEADER_SUB": "Session history and live output",
     "UI_LOG_VIEWER_LABEL": "Logs:",
     "UI_MAIN_LAUNCHER_LABEL": "Main Launcher",
     "UI_MANAGE_EXISTING_SHORTCUTS": "Manage existing:",
