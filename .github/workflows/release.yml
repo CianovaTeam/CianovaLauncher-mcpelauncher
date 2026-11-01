@@ -96,7 +96,10 @@ jobs:
         run: |
           python3 -m venv venv
           source venv/bin/activate
-          pip install PySide6 Pillow pyinstaller
+          # Runtime deps from requirements.txt (pypresence included: it is
+          # imported in try/except by discord_rpc.py — a missing install would
+          # silently disable Discord Rich Presence in the released build).
+          pip install -r requirements.txt pyinstaller
 
       # ── Build Python app ──
       - name: Build with PyInstaller
@@ -427,7 +430,10 @@ jobs:
         run: |
           python3 -m venv venv
           source venv/bin/activate
-          pip install PySide6 Pillow pyinstaller
+          # Runtime deps from requirements.txt (pypresence included: it is
+          # imported in try/except by discord_rpc.py — a missing install would
+          # silently disable Discord Rich Presence in the released build).
+          pip install -r requirements.txt pyinstaller
 
       - name: Build with PyInstaller
         run: |

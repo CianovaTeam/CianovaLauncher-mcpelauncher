@@ -5,7 +5,9 @@ python3 -m venv venv
 source venv/bin/activate
 
 echo "Installing dependencies..."
-pip install PySide6 Pillow pyinstaller
+# Runtime deps from requirements.txt (pypresence included) + pyinstaller as
+# build tool. Same single-source-of-truth as the CI workflow install step.
+pip install -r requirements.txt pyinstaller
 
 echo "Dependencies installed."
 echo "Building executable..."
