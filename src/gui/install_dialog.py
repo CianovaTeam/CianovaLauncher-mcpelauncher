@@ -90,7 +90,7 @@ class Tactile3DActionButton(QPushButton):
         # Rotating glowing aura timer
         self._glow_timer = QTimer(self)
         self._glow_timer.timeout.connect(self._on_glow_tick)
-        self._glow_timer.start(25)
+        self._glow_timer.start(50)
 
     def set_cancel_mode(self, enabled: bool):
         self._is_cancel_mode = enabled
@@ -141,7 +141,7 @@ class Tactile3DActionButton(QPushButton):
     def showEvent(self, event):
         super().showEvent(event)
         if hasattr(self, "_glow_timer") and not self._glow_timer.isActive():
-            self._glow_timer.start(25)
+            self._glow_timer.start(50)
 
     def hideEvent(self, event):
         super().hideEvent(event)

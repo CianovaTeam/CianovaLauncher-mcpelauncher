@@ -1558,6 +1558,7 @@ class ScreenshotsTab(QWidget):
     def _on_screenshots_loaded(self, entries):
         clear_layout(self.grid_layout)
         count = len(entries)
+        self._current_count = count
         self.lbl_count.setText(
             c.t("UI_SCREENSHOTS_COUNT_LABEL", count=count, plural="s" if count != 1 else "")
         )
@@ -1703,8 +1704,11 @@ class ScreenshotsTab(QWidget):
         self.lbl_empty_desc.setText(c.t("UI_SCREENSHOTS_EMPTY_DESC"))
         self.btn_empty_open.setText(c.t("UI_SCREENSHOTS_EMPTY_OPEN_BTN"))
 
-        screenshot_files = get_screenshot_files(self.app)
-        count = len(screenshot_files)
+        # Reuse the count from the last scan instead of re-walking disk and
+        # re-reading every screenshot .json just to repaint a label.
+        count = getattr(self, "_current_count", None)
+        if count is None:
+            count = len(get_screenshot_files(self.app))
         self.lbl_count.setText(
             c.t("UI_SCREENSHOTS_COUNT_LABEL", count=count, plural="s" if count != 1 else "")
         )

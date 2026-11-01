@@ -878,6 +878,7 @@ class CianovaLauncherApp(QMainWindow):
         self._bg_cache = {"path": None, "pixmap": None}
         self._sticker_cache = {"path": None, "pixmap": None, "zoom": None}
         self._last_qss_params = None
+        self._arrow_cache_key = None
 
         # Config
         if self.running_in_flatpak:
@@ -1040,11 +1041,10 @@ class CianovaLauncherApp(QMainWindow):
             f"                border: none;\n"
             f"            }}"
         )
-        app = QApplication.instance()
-        ss = app.styleSheet()
-        new_ss, n = re.subn(r"QTabWidget#MainTabs::tab-bar\s*\{[^}]*\}", lambda m: block, ss, count=1)
-        if n and new_ss != ss:
-            app.setStyleSheet(new_ss)
+        # Per-widget stylesheet: same effect as injecting into the app-wide
+        # sheet, but the repolish only touches this widget subtree instead of
+        # re-applying ~600 lines of QSS to every widget on each resize tick.
+        self.tab_widget.setStyleSheet(block)
 
     def update_sticker_visibility(self, index):
         """Show or hide the sticker based on the current tab index."""
@@ -1067,6 +1067,10 @@ class CianovaLauncherApp(QMainWindow):
         if not bg_path or not os.path.exists(bg_path):
             self.bg_label.clear()
             self.bg_label.hide()
+            # Drop the cached full-res pixmap: otherwise it stays resident
+            # after the background is removed/replaced (and a new image saved
+            # at the same path would never be reloaded).
+            self._bg_cache = {"path": None, "pixmap": None}
             return
 
         try:
@@ -1288,22 +1292,30 @@ class CianovaLauncherApp(QMainWindow):
         else:
             scroll_content_bg = f"background-color: {bg};"
 
-        # Generate down-arrow pixmap for QComboBox (stylesheets suppress native arrow)
+        # Generate down-arrow pixmap for QComboBox (stylesheets suppress native arrow).
+        # Regenerated only when the color changes: apply_theme_settings runs on
+        # every debounced personalization tick and the PNG round-trip is I/O
+        # on the UI thread.
         arrow_size = 12
         arrow_path = os.path.join(c.HOME_DIR, ".local", "share", "cianovalauncher", "combo_arrow.png")
-        os.makedirs(os.path.dirname(arrow_path), exist_ok=True)
-        arrow_pixmap = QPixmap(arrow_size, arrow_size)
-        arrow_pixmap.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(arrow_pixmap)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        path = QPainterPath()
-        path.moveTo(arrow_size // 2, arrow_size - 1)
-        path.lineTo(1, 2)
-        path.lineTo(arrow_size - 1, 2)
-        path.closeSubpath()
-        painter.fillPath(path, QColor(input_text))
-        painter.end()
-        arrow_pixmap.save(arrow_path)
+        arrow_key = str(input_text)
+        if getattr(self, "_arrow_cache_key", None) == arrow_key and os.path.exists(arrow_path):
+            pass
+        else:
+            os.makedirs(os.path.dirname(arrow_path), exist_ok=True)
+            arrow_pixmap = QPixmap(arrow_size, arrow_size)
+            arrow_pixmap.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(arrow_pixmap)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            path = QPainterPath()
+            path.moveTo(arrow_size // 2, arrow_size - 1)
+            path.lineTo(1, 2)
+            path.lineTo(arrow_size - 1, 2)
+            path.closeSubpath()
+            painter.fillPath(path, QColor(input_text))
+            painter.end()
+            arrow_pixmap.save(arrow_path)
+            self._arrow_cache_key = arrow_key
 
         # Fixed semi-transparent background for floating labels
         floating_label_bg = hex_to_rgba("#353542" if mode == "Dark" else "#e2e6ed", 0.85)
@@ -2209,6 +2221,16 @@ class CianovaLauncherApp(QMainWindow):
                         w = getattr(subview, attr, None)
                         if w and isinstance(w, QThread) and w.isRunning():
                             workers.append(w)
+        # Installer view (fetched at startup: versions + warnings) and the
+        # async google-session checker — parentless QThreads; without waiting
+        # they crash with "QThread: Destroyed while thread is still running"
+        # on exit.
+        installer = getattr(self.play_tab, 'installer_widget', None) if hasattr(self, 'play_tab') else None
+        if installer:
+            for attr in ['fetcher', '_warnings_fetcher', '_warnings_worker', '_session_worker', '_fetch_worker']:
+                w = getattr(installer, attr, None)
+                if w and isinstance(w, QThread) and w.isRunning():
+                    workers.append(w)
         for w in workers:
             try:
                 w.requestInterruption()

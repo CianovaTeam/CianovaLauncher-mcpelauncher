@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                              QGraphicsOpacityEffect)
 from PySide6.QtCore import (Qt, QSize, QPoint, QRectF, QPropertyAnimation,
                             QParallelAnimationGroup, QEasingCurve,
-                            Property, Signal, QThread, QUrl)
+                            Property, Signal, QThread, QUrl, QTimer)
 from PySide6.QtGui import (QPainter, QColor, QFont, QPen, QPixmap,
                            QDesktopServices, QDragEnterEvent, QDropEvent)
 from src import constants as c

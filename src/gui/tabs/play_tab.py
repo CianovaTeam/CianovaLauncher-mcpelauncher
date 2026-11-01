@@ -908,7 +908,7 @@ class Tactile3DPlayButton(QPushButton):
         # Rotating glowing aura timer
         self._glow_timer = QTimer(self)
         self._glow_timer.timeout.connect(self._on_glow_tick)
-        self._glow_timer.start(25)
+        self._glow_timer.start(50)
 
     def sizeHint(self):
         return QSize(680, 68)
@@ -948,7 +948,7 @@ class Tactile3DPlayButton(QPushButton):
     def showEvent(self, event):
         super().showEvent(event)
         if hasattr(self, "_glow_timer") and not self._glow_timer.isActive():
-            self._glow_timer.start(25)
+            self._glow_timer.start(50)
 
     def hideEvent(self, event):
         super().hideEvent(event)
