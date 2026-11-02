@@ -76,13 +76,17 @@ class AddonManagerDialog(QDialog):
 
         mode, self.accent = _find_theme(self)
         self.light = mode != "Dark"
-        self.frame_bg = "#e8e8e8" if self.light else "#333333"
-        self.item_bg  = "#dcdcdc" if self.light else "#3a3a3a"
-        self.header_bg = "#dadada" if self.light else "#2a2a2a"
-        self.text_color = "#1a1a1a" if self.light else "#ffffff"
-        self.muted_color = "#555555" if self.light else "#aaaaaa"
-        self.input_bg = "#ffffff" if self.light else "#1e1e1e"
-        self.input_border = "#a0aab8" if self.light else "#555555"
+        # Design-system palette (matches main window / setup wizard tones).
+        self.frame_bg = "#f0f2f5" if self.light else "#121316"
+        self.item_bg  = "#e4e7ec" if self.light else "#1b1d22"
+        self.header_bg = "#eceef2" if self.light else "#17181d"
+        self.text_color = "#1a1a1a" if self.light else "#e5e7eb"
+        self.muted_color = "#4b5563" if self.light else "#9aa0a6"
+        self.input_bg = "#ffffff" if self.light else "#0d0e11"
+        self.input_border = "rgba(0, 0, 0, 0.18)" if self.light else "rgba(255, 255, 255, 0.14)"
+        # Semantic status colors (independent of accent).
+        self.success_color = "#22c55e"
+        self.danger_color = "#ef4444"
 
         self.setup_ui()
         self.refresh_list()
@@ -155,7 +159,7 @@ class AddonManagerDialog(QDialog):
 
         btn_import = QPushButton(f"📥 {c.t('UI_BUTTON_IMPORT_FILE')}")
         btn_import.setFixedHeight(35)
-        btn_import.setStyleSheet(f"background-color: {c.COLOR_GREEN_BUTTON}; color: white; font-weight: bold;")
+        btn_import.setStyleSheet(f"background-color: {self.accent}; color: white; font-weight: bold;")
         btn_import.clicked.connect(self.import_file)
         row1.addWidget(btn_import)
         self.header_layout.addLayout(row1)
@@ -166,7 +170,7 @@ class AddonManagerDialog(QDialog):
         install_mode = c.t("UI_INSTALL_MODES").get(self.app.config.get(c.CONFIG_KEY_INSTALL_MODE), "Unknown")
 
         lbl_profile = QLabel(f"👤 {c.t('UI_LABEL_PROFILE')} {profile}")
-        lbl_profile.setStyleSheet(f"color: {c.COLOR_PRIMARY_GREEN}; font-size: 11px;")
+        lbl_profile.setStyleSheet(f"color: {self.accent}; font-size: 11px;")
         row2.addWidget(lbl_profile)
 
         lbl_mode = QLabel(f"📦 {c.t('UI_LABEL_INSTALLATION')} {install_mode}")
@@ -203,7 +207,7 @@ class AddonManagerDialog(QDialog):
             idx = self.tab_widget.addTab(tab, tab_display_name)
             self.tabs[idx] = (content_layout, content, tab_id)
 
-        self.setStyleSheet(f"background-color: {'#f4f5f7' if self.light else '#2b2b2b'}; color: {self.text_color};")
+        self.setStyleSheet(f"background-color: {self.frame_bg}; color: {self.text_color};")
 
     def on_search_delay(self):
         """Start a debounce timer to re-render the list after the user stops typing."""
@@ -345,9 +349,9 @@ class AddonManagerDialog(QDialog):
                 "missing": "✗"
             }
             status_colors = {
-                "installed": c.COLOR_PRIMARY_GREEN,
-                "disabled": c.COLOR_YELLOW_BUTTON,
-                "missing": c.COLOR_RED_BUTTON
+                "installed": self.success_color,
+                "disabled": "#f59e0b",
+                "missing": self.danger_color
             }
             status_labels = {
                 "installed": c.t("UI_DRM_MOD_STATUS_INSTALLED"),
@@ -377,13 +381,13 @@ class AddonManagerDialog(QDialog):
             if drm_status == "missing":
                 btn_install = QPushButton(f"📥 {c.t('UI_BUTTON_INSTALL_DRM_MOD')}")
                 btn_install.setFixedHeight(35)
-                btn_install.setStyleSheet(f"background-color: {c.COLOR_GREEN_BUTTON}; color: white; font-weight: bold; border-radius: 8px;")
+                btn_install.setStyleSheet(f"background-color: {self.accent}; color: white; font-weight: bold; border-radius: 8px;")
                 btn_install.clicked.connect(lambda: self._install_drm_and_refresh())
                 drm_header_layout.addWidget(btn_install)
             elif drm_status == "disabled":
                 btn_activate = QPushButton("▶ Activar Mod DRM")
                 btn_activate.setFixedHeight(35)
-                btn_activate.setStyleSheet(f"background-color: {c.COLOR_YELLOW_BUTTON}; color: white; font-weight: bold; border-radius: 8px;")
+                btn_activate.setStyleSheet(f"background-color: {self.accent}; color: white; font-weight: bold; border-radius: 8px;")
                 btn_activate.clicked.connect(lambda: self._toggle_drm_mod())
                 drm_header_layout.addWidget(btn_activate)
 
@@ -496,7 +500,7 @@ class AddonManagerDialog(QDialog):
 
         btn_install = QPushButton(f"📥 {c.t('UI_BUTTON_INSTALL_MOD')}")
         btn_install.setFixedSize(130, 40)
-        btn_install.setStyleSheet(f"background-color: {c.COLOR_GREEN_BUTTON}; color: white; font-weight: bold; border-radius: 8px;")
+        btn_install.setStyleSheet(f"background-color: {self.accent}; color: white; font-weight: bold; border-radius: 8px;")
         btn_install.clicked.connect(lambda checked=False, n=mod_name: self._install_from_moddb(n))
         actions_layout.addWidget(btn_install)
 
@@ -562,7 +566,7 @@ class AddonManagerDialog(QDialog):
             status_text = c.t("UI_STATUS_ACTIVE") if addon_enabled else c.t("UI_STATUS_DISABLED")
             type_str = f"[{addon.get('type_label', '?')}] - {status_text}"
             lbl_type = QLabel(type_str)
-            lbl_type.setStyleSheet(f"font-size: 11px; color: {c.COLOR_PRIMARY_GREEN if addon_enabled else self.muted_color};")
+            lbl_type.setStyleSheet(f"font-size: 11px; color: {self.success_color if addon_enabled else self.muted_color};")
             info_layout.addWidget(lbl_type)
 
         if addon_folder == "mods":
@@ -601,7 +605,7 @@ class AddonManagerDialog(QDialog):
 
         if addon_folder != "minecraftWorlds":
             btn_text = c.t("UI_BUTTON_DEACTIVATE") if addon_enabled else c.t("UI_BUTTON_ACTIVATE")
-            btn_color = c.COLOR_RED_BUTTON if addon_enabled else c.COLOR_GREEN_BUTTON
+            btn_color = self.danger_color if addon_enabled else self.accent
 
             btn_toggle = QPushButton(btn_text)
             btn_toggle.setFixedSize(130, 40)
@@ -617,7 +621,7 @@ class AddonManagerDialog(QDialog):
 
         btn_del = QPushButton("🗑️")
         btn_del.setFixedSize(45, 38)
-        btn_del.setStyleSheet(f"background-color: {c.COLOR_RED_BUTTON}; color: white; border-radius: 8px;")
+        btn_del.setStyleSheet(f"background-color: {self.danger_color}; color: white; border-radius: 8px;")
         btn_del.clicked.connect(lambda: self.delete(addon))
         actions_layout.addWidget(btn_del)
 
