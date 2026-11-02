@@ -23,9 +23,11 @@ class SkinPackTool(QDialog):
 
         mode, self.accent = _find_theme(parent)
         self.light = mode != "Dark"
-        self.frame_bg = "#e8e8e8" if self.light else "#333333"
-        self.item_bg = "#dcdcdc" if self.light else "#3a3a3a"
-        self.text_color = "#1a1a1a" if self.light else "#ffffff"
+        self.frame_bg = "#e4e7ec" if self.light else "#17181d"
+        self.item_bg = "#e4e7ec" if self.light else "#1b1d22"
+        self.text_color = "#1a1a1a" if self.light else "#e5e7eb"
+        self.muted_color = "#4b5563" if self.light else "#9aa0a6"
+        self.danger_color = "#ef4444"
 
         self.skins = []
         self.setup_ui()
@@ -92,12 +94,13 @@ class SkinPackTool(QDialog):
         b_layout.addStretch()
 
         btn_export = QPushButton(c.t("UI_BUTTON_EXPORT_MCPACK"))
-        btn_export.setStyleSheet("background-color: green; color: white; font-weight: bold;")
+        btn_export.setCursor(Qt.PointingHandCursor)
+        btn_export.setStyleSheet(f"background-color: {self.accent}; color: white; font-weight: bold; border: none; border-radius: 8px; padding: 6px 14px;")
         btn_export.clicked.connect(self.export_pack)
         b_layout.addWidget(btn_export)
 
         self.main_layout.addWidget(btn_frame)
-        self.setStyleSheet(f"background-color: {'#f4f5f7' if self.light else '#2b2b2b'}; color: {self.text_color};")
+        self.setStyleSheet(f"background-color: {self.frame_bg}; color: {self.text_color};")
 
     def add_skins_multi(self):
         """Open a file picker to select multiple PNG files and add them to the skin list."""
@@ -127,7 +130,8 @@ class SkinPackTool(QDialog):
 
             btn_del = QPushButton("X")
             btn_del.setFixedWidth(30)
-            btn_del.setStyleSheet("background-color: red; color: white;")
+            btn_del.setCursor(Qt.PointingHandCursor)
+            btn_del.setStyleSheet(f"background-color: {self.danger_color}; color: white; border: none; border-radius: 6px;")
             btn_del.clicked.connect(lambda checked=False, idx=i: self.remove_skin(idx))
             l.addWidget(btn_del)
 
