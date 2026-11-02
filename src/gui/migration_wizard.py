@@ -8,6 +8,7 @@ import shutil
 import threading
 from src.gui import custom_dialogs as messagebox
 from src.gui.custom_dialogs import _find_theme
+from src.utils.colors import hex_to_rgba
 from src.utils.dialogs import ask_directory_native
 from src.gui.progress_dialog import ProgressDialog
 from src import constants as c
@@ -51,18 +52,19 @@ class MigrationWizard(QDialog):
 
         mode, self.accent = _find_theme(self)
         self.light = mode != "Dark"
-        self._checked_bg = "#dce4ef" if self.light else "#2a3a4a"
-        self.frame_bg  = "#e8e8e8" if self.light else "#333333"
-        self.item_bg   = "#dcdcdc" if self.light else "#3a3a3a"
-        self.header_bg = "#d9d9d9" if self.light else "#2b2b2b"
-        self.input_bg  = "#ffffff" if self.light else "#1e1e1e"
-        self.input_readonly_bg = "#f0f0f0" if self.light else "#2a2a2a"
-        self.text_color = "#1a1a1a" if self.light else "#ffffff"
-        self.muted_color = "#555555" if self.light else "#aaaaaa"
-        self.input_border = "#a0aab8" if self.light else "#555555"
-        self.separator_color = "#cccccc" if self.light else "#444444"
-        self.disabled_bg = "#e0e0e0" if self.light else "#444444"
-        self.disabled_text = "#999999" if self.light else "#666666"
+        # Checked-state tint derives from the live accent (custom accents too).
+        self._checked_bg = hex_to_rgba(self.accent, 0.14)
+        self.frame_bg  = "#f0f2f5" if self.light else "#121316"
+        self.item_bg   = "#e4e7ec" if self.light else "#1b1d22"
+        self.header_bg = "#eceef2" if self.light else "#17181d"
+        self.input_bg  = "#ffffff" if self.light else "#0d0e11"
+        self.input_readonly_bg = "#f4f6f9" if self.light else "#16171b"
+        self.text_color = "#1a1a1a" if self.light else "#e5e7eb"
+        self.muted_color = "#4b5563" if self.light else "#9aa0a6"
+        self.input_border = "rgba(0, 0, 0, 0.18)" if self.light else "rgba(255, 255, 255, 0.14)"
+        self.separator_color = "rgba(0, 0, 0, 0.10)" if self.light else "rgba(255, 255, 255, 0.08)"
+        self.disabled_bg = "#d5d9e0" if self.light else "#26282e"
+        self.disabled_text = "#8a8f98" if self.light else "#6b7280"
 
         self.setup_ui()
 
@@ -212,7 +214,7 @@ class MigrationWizard(QDialog):
                     padding: 8px;
                 }}
                 QFrame#Card_{card_id}:hover {{
-                    border: 2px solid #888888;
+                    border: 2px solid {self.muted_color};
                     background-color: {self.item_bg};
                 }}
             """)
@@ -240,7 +242,7 @@ class MigrationWizard(QDialog):
                     padding: 8px;
                 }}
                 QFrame#CardH_{card_id}:hover {{
-                    border: 2px solid #888888;
+                    border: 2px solid {self.muted_color};
                     background-color: {self.item_bg};
                 }}
             """)
@@ -794,10 +796,12 @@ class MigrationWizard(QDialog):
     # ─────────────── Styling ───────────────
 
     def apply_styles(self):
-        self.setStyleSheet(self.styleSheet() + f"""
-            QDialog {{ background-color: {'#f4f5f7' if self.light else '#2b2b2b'}; }}
-            #HeaderFrame {{ background-color: {'#f4f5f7' if self.light else '#2b2b2b'}; border-bottom: 1px solid {self.separator_color}; }}
-            #FooterFrame {{ background-color: {'#f4f5f7' if self.light else '#2b2b2b'}; border-top: 1px solid {self.separator_color}; }}
+        # Fresh stylesheet (not appended: appending would grow the QSS string
+        # and force duplicate re-polishes on every re-application).
+        self.setStyleSheet(f"""
+            QDialog {{ background-color: {self.frame_bg}; }}
+            #HeaderFrame {{ background-color: {self.header_bg}; border-bottom: 1px solid {self.separator_color}; }}
+            #FooterFrame {{ background-color: {self.frame_bg}; border-top: 1px solid {self.separator_color}; }}
             QLabel {{ color: {self.text_color}; }}
             QPushButton {{ 
                 background-color: {self.accent}; color: white; border: none;
