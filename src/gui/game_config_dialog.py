@@ -44,12 +44,13 @@ class GameConfigDialog(QDialog):
 
     def _apply_theme(self):
         """Apply theme-aware styling to the dialog and all its child widgets."""
-        bg = "#f4f5f7" if self.light else "#2b2b2b"
-        text = "#1a1a1a" if self.light else "#ffffff"
-        muted = "#555555" if self.light else "#aaaaaa"
-        input_bg = "#ffffff" if self.light else "#1e1e1e"
-        input_border = "#a0aab8" if self.light else "#555555"
-        panel_bg = "#ffffff" if self.light else "#333333"
+        bg = "#f0f2f5" if self.light else "#121316"
+        text = "#1a1a1a" if self.light else "#e5e7eb"
+        muted = "#4b5563" if self.light else "#9aa0a6"
+        input_bg = "#ffffff" if self.light else "#0d0e11"
+        input_hover = "#e4e7ec" if self.light else "#1b1d22"
+        input_border = "rgba(0, 0, 0, 0.18)" if self.light else "rgba(255, 255, 255, 0.14)"
+        panel_bg = "#ffffff" if self.light else "#1b1d22"
 
         self.tab_widget.setStyleSheet(f"""
             QTabWidget::pane {{ border: 1px solid {input_border}; border-radius: 6px; background-color: {panel_bg}; }}
@@ -59,10 +60,12 @@ class GameConfigDialog(QDialog):
                 border: 1px solid {input_border}; border-bottom: none;
             }}
             QTabBar::tab:selected {{ background-color: {self.accent}; color: white; }}
-            QTabBar::tab:hover:!selected {{ background-color: {'#dcdcdc' if self.light else '#3a3a3a'}; }}
+            QTabBar::tab:hover:!selected {{ background-color: {input_hover}; }}
         """)
 
-        self.setStyleSheet(self.styleSheet() + f"""
+        # Fresh stylesheet (not appended: appending would grow the QSS string
+        # on every re-application).
+        self.setStyleSheet(f"""
             QDialog {{
                 background-color: {bg};
                 color: {text};
@@ -130,16 +133,14 @@ class GameConfigDialog(QDialog):
         """Set up the raw text editor tab with a QTextEdit and save button."""
         layout = QVBoxLayout(self.tab_editor)
         self.text_editor = QTextEdit()
-        if self.light:
-            self.text_editor.setStyleSheet("font-family: 'Courier New'; font-size: 13px; background-color: #ffffff; color: #1a1a1a; border: 1px solid #a0aab8; border-radius: 6px;")
-        else:
-            self.text_editor.setStyleSheet("font-family: 'Courier New'; font-size: 13px; background-color: #1e1e1e; color: #d4d4d4;")
+        self.text_editor.setStyleSheet("font-family: 'Courier New'; font-size: 13px;")
         layout.addWidget(self.text_editor)
 
         btn_save = QPushButton(c.t("UI_BUTTON_SAVE_FILE"))
         btn_save.setFixedHeight(c.BTN_HEIGHT)
+        btn_save.setCursor(Qt.PointingHandCursor)
         btn_save.clicked.connect(lambda: self.save_options(True))
-        btn_save.setStyleSheet(f"background-color: {c.COLOR_BLUE_BUTTON}; color: white; font-weight: bold;")
+        btn_save.setStyleSheet(f"background-color: {self.accent}; color: white; font-weight: bold; border: none; border-radius: 6px; padding: 0 16px;")
         layout.addWidget(btn_save)
 
     def setup_visual_tab(self):
