@@ -249,10 +249,10 @@ def change_mode_ui(app, disp):
                c.MODE_INSTALL_LOCAL)
     app.config_manager.set(c.CONFIG_KEY_INSTALL_MODE, key)
     if key == c.MODE_INSTALL_FLATPAK:
-        from PySide6.QtWidgets import QInputDialog
-        _id, ok = QInputDialog.getText(
+        from src.gui import custom_dialogs
+        _id, ok = custom_dialogs.ask_text(
             app, c.t("UI_CONFIG_FLATPAK_CUSTOM_TITLE"), c.t("UI_FLATPAK_ID_LABEL"),
-            text=app.config.get(c.CONFIG_KEY_FLATPAK_ID, ""),
+            default=app.config.get(c.CONFIG_KEY_FLATPAK_ID, ""),
         )
         if ok and _id:
             app.config_manager.set(c.CONFIG_KEY_FLATPAK_ID, _id)

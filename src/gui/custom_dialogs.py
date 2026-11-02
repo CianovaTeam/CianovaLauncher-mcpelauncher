@@ -1,5 +1,6 @@
 import os
-from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame, QTextEdit
+from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
+                               QFrame, QTextEdit, QLineEdit)
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from src import constants as c
@@ -155,9 +156,7 @@ class CustomDialog(QDialog):
             is_negative = any(word in opt_low for word in ["no", "cancel", "borrar", "delete", "eliminar"])
 
             bg_color = self.accent
-            if is_positive:
-                bg_color = c.COLOR_PRIMARY_GREEN
-            elif is_negative:
+            if is_negative:
                 bg_color = c.COLOR_RED_BUTTON
 
             r = int(bg_color[1:3], 16)
@@ -231,3 +230,128 @@ def askokcancel(parent, title, message):
     dialog = CustomDialog(parent, title, message, icon_type="question", options=options)
     result = dialog.exec()
     return dialog.result_value == options[0]
+
+class TextInputDialog(QDialog):
+    """A themed single-line text input dialog (replacement for QInputDialog).
+
+    Follows the same palette as CustomDialog so it matches the design system
+    in both appearance modes and with the user's accent color.
+    """
+    def __init__(self, parent, title, label, default=""):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.setModal(True)
+        self.setMinimumWidth(400)
+        self.result_value = None
+
+        mode, self.accent = _find_theme(parent)
+        light = mode != "Dark"
+        if not light:
+            self.dialog_bg = blend_colors("#0e0e0e", self.accent, 0.035)
+            self.card_bg = blend_colors("#171717", self.accent, 0.065)
+            self.text_color = "#dedede"
+            self.muted_color = "#9e9e9e"
+            self.border_color = hex_to_rgba(blend_colors("#303030", self.accent, 0.12), 0.6)
+            self.input_bg = blend_colors("#1f1f1f", self.accent, 0.085)
+            self.input_border = blend_colors("#303030", self.accent, 0.12)
+        else:
+            self.dialog_bg = blend_colors("#f5f6f8", self.accent, 0.02)
+            self.card_bg = blend_colors("#ffffff", self.accent, 0.04)
+            self.text_color = "#212121"
+            self.muted_color = "#5f6368"
+            self.border_color = "rgba(0, 0, 0, 0.12)"
+            self.input_bg = blend_colors("#ffffff", self.accent, 0.04)
+            self.input_border = blend_colors("#d5d9e0", self.accent, 0.10)
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+
+        frame = QFrame()
+        frame.setObjectName("MainFrame")
+        layout = QVBoxLayout(frame)
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setSpacing(12)
+
+        lbl = QLabel(label)
+        lbl.setWordWrap(True)
+        layout.addWidget(lbl)
+
+        self.line_edit = QLineEdit(default)
+        self.line_edit.setMinimumHeight(36)
+        self.line_edit.setClearButtonEnabled(True)
+        self.line_edit.returnPressed.connect(self._accept_input)
+        layout.addWidget(self.line_edit)
+
+        btn_row = QHBoxLayout()
+        btn_row.addStretch(1)
+
+        btn_cancel = QPushButton(c.t("UI_CANCEL"))
+        btn_cancel.setMinimumHeight(34)
+        btn_cancel.setMinimumWidth(96)
+        btn_cancel.setCursor(Qt.PointingHandCursor)
+        btn_cancel.clicked.connect(self.reject)
+        btn_row.addWidget(btn_cancel)
+
+        btn_ok = QPushButton("OK")
+        btn_ok.setMinimumHeight(34)
+        btn_ok.setMinimumWidth(96)
+        btn_ok.setCursor(Qt.PointingHandCursor)
+        btn_ok.setDefault(True)
+        btn_ok.clicked.connect(self._accept_input)
+        btn_row.addWidget(btn_ok)
+
+        layout.addLayout(btn_row)
+        outer.addWidget(frame)
+
+        r, g, b = self.accent[1:3], self.accent[3:5], self.accent[5:7]
+        self.setStyleSheet(f"""
+            QDialog {{
+                background-color: {self.dialog_bg};
+            }}
+            #MainFrame {{
+                background-color: {self.card_bg};
+                border-radius: 10px;
+                border: 1px solid {self.border_color};
+            }}
+            QLabel {{
+                color: {self.text_color};
+                background-color: transparent;
+            }}
+            QLineEdit {{
+                background-color: {self.input_bg};
+                color: {self.text_color};
+                border: 1.5px solid {self.input_border};
+                border-radius: 8px;
+                padding: 6px 10px;
+                font-size: 13px;
+            }}
+            QLineEdit:focus {{
+                border: 1.5px solid {self.accent};
+            }}
+            QPushButton {{
+                background-color: {self.input_bg};
+                color: {self.text_color};
+                border: 1px solid {self.input_border};
+                border-radius: 6px;
+                font-weight: bold;
+                font-size: 13px;
+                padding: 6px 14px;
+            }}
+            QPushButton:hover {{
+                background-color: rgba({int(r, 16)}, {int(g, 16)}, {int(b, 16)}, 0.35);
+                border: 1px solid {self.accent};
+            }}
+        """)
+        self.line_edit.setFocus()
+
+    def _accept_input(self):
+        self.result_value = self.line_edit.text().strip()
+        if self.result_value:
+            self.accept()
+
+
+def ask_text(parent, title, label, default=""):
+    """Themed replacement for QInputDialog.getText. Returns (text, ok)."""
+    dialog = TextInputDialog(parent, title, label, default)
+    ok = dialog.exec() == QDialog.DialogCode.Accepted
+    return (dialog.result_value or ""), ok

@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel,
-                             QPushButton, QFrame, QScrollArea, QWidget, QInputDialog)
+                             QPushButton, QFrame, QScrollArea, QWidget)
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from src import constants as c
@@ -19,7 +19,7 @@ class ProfileManagerDialog(QDialog):
 
         mode = self.app.config.get(c.CONFIG_KEY_APPEARANCE, "Dark")
         theme_color = self.app.config.get(c.CONFIG_KEY_COLOR_THEME, "blue")
-        self.accent = c.THEME_COLOR_MAP.get(theme_color, "#1f6aa5")
+        self.accent = getattr(self.app, "current_accent_color", None) or c.THEME_COLOR_MAP.get(theme_color, "#1f6aa5")
 
         if mode == "Dark":
             self.bg = blend_colors("#0e0e0e", self.accent, 0.035)
@@ -261,14 +261,14 @@ class ProfileManagerDialog(QDialog):
             self.app.tools_tab.retranslate_ui()
 
     def add_profile(self):
-        name, ok = QInputDialog.getText(self, c.t("UI_BUTTON_ADD_PROFILE"), c.t("UI_PROFILE_NAME_REQUIRED"))
+        name, ok = messagebox.ask_text(self, c.t("UI_BUTTON_ADD_PROFILE"), c.t("UI_PROFILE_NAME_REQUIRED"))
         if ok and name:
             if self.app.logic.create_profile_pyside(self.app, name):
                 self.refresh_list()
                 self._sync_ui()
 
     def rename_profile(self, old_name):
-        new_name, ok = QInputDialog.getText(self, c.t("UI_BUTTON_RENAME_PROFILE"), c.t("UI_PROFILE_NAME_REQUIRED"), text=old_name)
+        new_name, ok = messagebox.ask_text(self, c.t("UI_BUTTON_RENAME_PROFILE"), c.t("UI_PROFILE_NAME_REQUIRED"), default=old_name)
         if ok and new_name and self.app.logic.rename_profile(self.app, old_name, new_name):
             self.refresh_list()
             self._sync_ui()
