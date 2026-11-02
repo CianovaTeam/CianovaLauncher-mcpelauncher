@@ -30,21 +30,26 @@ class SetupWizard(QDialog):
         self.setup_ui()
 
     def _make_palette(self, mode):
-        """Return a theme-aware color palette for the wizard."""
+        """Return a theme-aware color palette for the wizard.
+
+        Uses the same design-system tones as the main window (main_window
+        apply_theme_settings / version_manager) so the first-run experience
+        matches the rest of the UI.
+        """
         light = mode == "Light"
         return {
-            "window": "#eef1f5" if light else "#242424",
-            "header": "#dfe4ea" if light else "#333333",
-            "footer": "#d7dce3" if light else "#2b2b2b",
-            "border": "#b9c3cf" if light else "#444444",
-            "title": "#1a1a1a" if light else "white",
-            "text": "#1a1a1a" if light else "#DCE4EE",
-            "muted": "#5a5a5a" if light else "#aaaaaa",
-            "view_bg": "#ffffff" if light else "#1e1e1e",
-            "view_text": "#1a1a1a" if light else "#d4d4d4",
-            "disabled_bg": "#e0e0e0" if light else "#444444",
-            "disabled_text": "#8a8a8a" if light else "#888888",
-            "flat_hover": "#444444" if light else "white",
+            "window": "#f0f2f5" if light else "#121316",
+            "header": "#e4e7ec" if light else "#17181d",
+            "footer": "#eceef2" if light else "#141519",
+            "border": "rgba(0, 0, 0, 0.12)" if light else "rgba(255, 255, 255, 0.09)",
+            "title": "#111214" if light else "#ffffff",
+            "text": "#1a1a1a" if light else "#e5e7eb",
+            "muted": "#4b5563" if light else "#9aa0a6",
+            "view_bg": "#ffffff" if light else "#0d0e11",
+            "view_text": "#24292f" if light else "#c9d1d9",
+            "disabled_bg": "#d5d9e0" if light else "#26282e",
+            "disabled_text": "#8a8f98" if light else "#6b7280",
+            "flat_hover": "#3d434d" if light else "#e5e7eb",
         }
 
     def setup_ui(self):
@@ -387,25 +392,21 @@ class SetupWizard(QDialog):
         mode_key = next((k for k, v in c.t("UI_APPEARANCE_MODES").items() if v == display_name), "Dark")
         self._mode = mode_key
         self._palette = self._make_palette(mode_key)
-        self.app.config[c.CONFIG_KEY_APPEARANCE] = mode_key
-        self.app.config_manager.save_config()
+        self.app.config_manager.set(c.CONFIG_KEY_APPEARANCE, mode_key)
         self.app.apply_theme_settings()
         self.apply_styles()
         self.refresh_theme_gallery_styles()
 
     def on_theme_selected(self, theme_key):
         """Handle color theme selection and update the UI accent colors."""
-        self.app.config[c.CONFIG_KEY_COLOR_THEME] = theme_key
-        self.app.config_manager.save_config()
+        self.app.config_manager.set(c.CONFIG_KEY_COLOR_THEME, theme_key)
         self.app.apply_theme_settings()
-        
+
         for btn, key in self.theme_btns:
             color = c.THEME_COLOR_MAP.get(key, "#1f6aa5")
-            border_c = "#555555" if self._mode == "Dark" else "#b9c3cf"
-            if key == theme_key:
-                btn.setStyleSheet(f"background-color: {color}; border-radius: 22px; border: 3px solid white;")
-            else:
-                btn.setStyleSheet(f"background-color: {color}; border-radius: 22px; border: 2px solid {border_c};")
+            border_c = self._palette["border"]
+            border_w = 3 if key == theme_key else 2
+            btn.setStyleSheet(f"background-color: {color}; border-radius: 22px; border: {border_w}px solid {border_c};")
 
     def refresh_theme_gallery_styles(self):
         """Re-stylize the color theme gallery buttons for the current appearance mode."""
@@ -504,7 +505,10 @@ class SetupWizard(QDialog):
 
     def apply_styles(self):
         """Apply theme-aware stylesheets to all wizard components."""
-        accent = c.THEME_COLOR_MAP.get(self.app.config.get(c.CONFIG_KEY_COLOR_THEME, "blue"), "#1f6aa5")
+        # Live accent (includes custom accents), falling back to the theme map.
+        accent = getattr(self.app, "current_accent_color", None) or c.THEME_COLOR_MAP.get(
+            self.app.config.get(c.CONFIG_KEY_COLOR_THEME, "blue"), "#1f6aa5"
+        )
         p = self._palette
         btn_text = "#1a1a1a" if self._mode == "Light" else "white"
         for lbl in self._title_labels:
@@ -524,7 +528,9 @@ class SetupWizard(QDialog):
                 f"QTextBrowser {{ background: transparent; border: none; "
                 f"color: {p['text']}; font-size: 13px; }}"
             )
-        self.setStyleSheet(self.styleSheet() + f"""
+        # Fresh stylesheet (not appended: applying on every appearance/theme
+        # change used to grow the QSS string and force duplicate re-polishes).
+        self.setStyleSheet(f"""
             QDialog {{ background-color: {p['window']}; }}
             #HeaderFrame {{ background-color: {p['header']}; border-bottom: 1px solid {p['border']}; }}
             #FooterFrame {{ background-color: {p['footer']}; border-top: 1px solid {p['border']}; }}
@@ -545,7 +551,7 @@ class SetupWizard(QDialog):
                 color: {p['disabled_text']};
             }}
             QPushButton#FlatButton {{ 
-                background-color: transparent; border: none; color: gray; text-decoration: underline; 
+                background-color: transparent; border: none; color: {p['muted']}; text-decoration: underline; 
             }}
             QPushButton#FlatButton:hover {{ color: {p['flat_hover']}; }}
         """)
