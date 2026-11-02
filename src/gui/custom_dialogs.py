@@ -31,7 +31,11 @@ def get_chicken_icon_pixmap(target_height=60):
 
 
 def _find_theme(parent):
-    """Walk up the parent chain looking for a config to read appearance/theme."""
+    """Walk up the parent chain looking for a config to read appearance/theme.
+
+    Prefers the live ``current_accent_color`` attribute (custom accents) over
+    the THEME_COLOR_MAP entry, so dialogs stay in sync with the main window.
+    """
     obj = parent
     while obj is not None:
         cfg = getattr(obj, "config", None)
@@ -40,7 +44,8 @@ def _find_theme(parent):
         if cfg is not None:
             mode = cfg.get(c.CONFIG_KEY_APPEARANCE, "Dark")
             theme_color = cfg.get(c.CONFIG_KEY_COLOR_THEME, "blue")
-            return mode, c.THEME_COLOR_MAP.get(theme_color, "#1f6aa5")
+            accent = getattr(obj, "current_accent_color", None) or c.THEME_COLOR_MAP.get(theme_color, "#1f6aa5")
+            return mode, accent
         parent_func = getattr(obj, "parent", None)
         obj = parent_func() if callable(parent_func) else None
     return "Dark", c.THEME_COLOR_MAP.get("blue", "#1f6aa5")

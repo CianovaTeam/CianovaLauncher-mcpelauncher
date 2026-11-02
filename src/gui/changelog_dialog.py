@@ -11,7 +11,7 @@ class ChangelogDialog(QDialog):
     def __init__(self, parent, version=None):
         super().__init__(parent)
         ver_str = version if version else c.VERSION_LAUNCHER
-        self._mode, _ = _find_theme(parent)
+        self._mode, self.accent = _find_theme(parent)
         self.setWindowTitle(c.t("UI_WELCOME_NEW_VERSION_TITLE", ver=ver_str))
         self.resize(700, 600)
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
@@ -63,7 +63,8 @@ class ChangelogDialog(QDialog):
         btn_close = QPushButton("OK")
         btn_close.setFixedHeight(40)
         btn_close.setFixedWidth(120)
-        btn_close.setStyleSheet(f"background-color: {c.COLOR_PRIMARY_GREEN}; color: white; font-weight: bold; border-radius: 8px;")
+        btn_close.setCursor(Qt.PointingHandCursor)
+        btn_close.setStyleSheet(f"background-color: {self.accent}; color: white; font-weight: bold; border-radius: 8px;")
         btn_close.clicked.connect(self.accept)
         
         btn_layout = QHBoxLayout()
