@@ -1224,6 +1224,7 @@ class CianovaLauncherApp(QMainWindow):
         # Save theme state for custom painted animated widgets
         self.current_accent_color = accent
         self.is_dark_mode = (mode == "Dark")
+        self._style_tray_menu()
         if hasattr(self, "tab_widget") and self.tab_widget.tabBar():
             self.tab_widget.tabBar().update()
 
@@ -2051,6 +2052,9 @@ class CianovaLauncherApp(QMainWindow):
         for tab in (self.play_tab, self.tools_tab, self.settings_tab, self.about_tab, self.logs_tab):
             if hasattr(tab, "retranslate_ui"):
                 tab.retranslate_ui()
+        if hasattr(self, "_tray_show_act") and hasattr(self, "_tray_quit_act"):
+            self._tray_show_act.setText(c.t("UI_TRAY_SHOW"))
+            self._tray_quit_act.setText(c.t("UI_TRAY_QUIT"))
         self.update_floating_labels()
         self.update_top_profile_badge()
 
@@ -2146,15 +2150,54 @@ class CianovaLauncherApp(QMainWindow):
         self._tray_icon = QSystemTrayIcon(self)
         self._tray_icon.setIcon(self.windowIcon())
         self._tray_icon.setToolTip(c.t("UI_TITLE_VERSION"))
-        tray_menu = QMenu()
-        show_act = QAction(c.t("UI_TRAY_SHOW"), self)
-        show_act.triggered.connect(self.show)
-        quit_act = QAction(c.t("UI_TRAY_QUIT"), self)
-        quit_act.triggered.connect(self.close)
-        tray_menu.addAction(show_act)
-        tray_menu.addAction(quit_act)
-        self._tray_icon.setContextMenu(tray_menu)
+        self._tray_menu = QMenu()
+        self._tray_show_act = QAction(c.t("UI_TRAY_SHOW"), self)
+        self._tray_show_act.triggered.connect(self.show)
+        self._tray_quit_act = QAction(c.t("UI_TRAY_QUIT"), self)
+        self._tray_quit_act.triggered.connect(self.close)
+        self._tray_menu.addAction(self._tray_show_act)
+        self._tray_menu.addAction(self._tray_quit_act)
+        self._tray_icon.setContextMenu(self._tray_menu)
         self._tray_icon.activated.connect(self._on_tray_activated)
+        self._style_tray_menu()
+
+    def _style_tray_menu(self):
+        """Style the tray context menu with the same palette as the main window."""
+        menu = getattr(self, "_tray_menu", None)
+        if menu is None:
+            return
+        accent = getattr(self, "current_accent_color", "#1f6aa5")
+        if getattr(self, "is_dark_mode", True):
+            bg = blend_colors("#171717", accent, 0.065)
+            text = "#dedede"
+            hover = hex_to_rgba(accent, 0.28)
+            border = blend_colors("#303030", accent, 0.12)
+        else:
+            bg = blend_colors("#ffffff", accent, 0.04)
+            text = "#212121"
+            hover = hex_to_rgba(accent, 0.18)
+            border = blend_colors("#d5d9e0", accent, 0.10)
+        menu.setStyleSheet(f"""
+            QMenu {{
+                background-color: {bg};
+                color: {text};
+                border: 1px solid {border};
+                border-radius: 8px;
+                padding: 4px;
+            }}
+            QMenu::item {{
+                padding: 6px 22px;
+                border-radius: 6px;
+            }}
+            QMenu::item:selected {{
+                background-color: {hover};
+            }}
+            QMenu::separator {{
+                height: 1px;
+                background-color: {border};
+                margin: 4px 8px;
+            }}
+        """)
 
     def _on_tray_activated(self, reason):
         if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
