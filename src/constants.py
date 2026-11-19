@@ -59,13 +59,19 @@ DEPENDENCY_MAP = {
 # ==========================================
 import os
 
+from src.build_info import RELEASE_NAME as _RELEASE_NAME
+from src.build_info import VERSION as VERSION_LAUNCHER
+
 # --- Application Information ---
 APP_NAME = "CianovaLauncher"
-VERSION_LAUNCHER = "3.2"
+# VERSION_LAUNCHER is stamped by CI from the release tag
+# (scripts/stamp_version.py). Dev builds report "0.0.0-dev"; never hand-edit
+# a release version here.
+
 BINARY_VERSION_INFO = "v1.7.4-official"  # Default for Flatpak or if not found
 BINARY_VERSION_FALLBACK = "PreCompiled Binaries from mcpelauncher Github"
 DEVELOPERS = "@PlaGaPlusDev, @Leimsoto and @DarkAnubis0100"
-UPDATE_NAME = "UI Update"
+UPDATE_NAME = _RELEASE_NAME or "UI Update"
 CHANGELOG = f"{UPDATE_NAME}: {APP_NAME} {VERSION_LAUNCHER}"
 CREDITOS = f"Dev: {DEVELOPERS}\nProyecto: {APP_NAME}"
 import re

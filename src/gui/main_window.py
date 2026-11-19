@@ -33,6 +33,7 @@ from src.gui.tabs.settings_tab import SettingsTab
 from src.gui.tabs.about_tab import AboutTab
 from src.gui.tabs.logs_tab import LogsTab
 from src.utils.logger import logger
+from src.utils.versions import version_tuple
 
 class HamburgerNavMenu(QWidget):
     """Floating popup drawer menu showing navigation tabs when header is in compact/narrow mode."""
@@ -2291,17 +2292,21 @@ class CianovaLauncherApp(QMainWindow):
         current_ver = c.VERSION_LAUNCHER
 
         try:
-            def ver_to_tuple(v): return tuple(map(int, (v.split('.') + ['0','0'])[:3]))
-            cv_tuple = ver_to_tuple(config_ver)
-            rv_tuple = ver_to_tuple(current_ver)
+            cv_tuple = version_tuple(config_ver)
+            rv_tuple = version_tuple(current_ver)
 
             if rv_tuple > cv_tuple:
                 logger.info(f"Update detected: {config_ver} -> {current_ver}")
                 self.show_update_changelog(current_ver)
             elif rv_tuple < cv_tuple:
-                logger.warning(f"Downgrade detected: {config_ver} -> {current_ver}")
-                messagebox.showwarning(self, c.t("UI_DOWNGRADE_WARNING_TITLE"),
-                                     c.t("UI_DOWNGRADE_WARNING_MSG", old=config_ver))
+                # Dev builds report 0.0.0-dev; a downgrade warning there would be
+                # noise (0.0.0-dev < any stored release) and is not actionable.
+                if current_ver.endswith("-dev"):
+                    logger.info(f"Dev build {current_ver} ignores downgrade from {config_ver}")
+                else:
+                    logger.warning(f"Downgrade detected: {config_ver} -> {current_ver}")
+                    messagebox.showwarning(self, c.t("UI_DOWNGRADE_WARNING_TITLE"),
+                                         c.t("UI_DOWNGRADE_WARNING_MSG", old=config_ver))
 
             self.config_manager.set(c.CONFIG_KEY_VERSION, current_ver)
         except Exception as e:

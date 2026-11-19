@@ -86,7 +86,10 @@ class TestOnReply:
         res = _run(checker, FakeReply(payload=payload))
         assert res["available"] is False
 
-    def test_older_version_not_available(self, checker):
+    def test_older_version_not_available(self, checker, monkeypatch):
+        # La versión local en desarrollo es 0.0.0-dev; fijamos una release para
+        # expresar la intención del test (remota más antigua que la actual).
+        monkeypatch.setattr(c, "VERSION_LAUNCHER", "4.0.0")
         payload = json.dumps({"latest_version": "0.0.1"})
         res = _run(checker, FakeReply(payload=payload))
         assert res["available"] is False

@@ -2,6 +2,7 @@ from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkRe
 from PySide6.QtCore import QUrl
 from src import constants as c
 from src.utils.logger import logger
+from src.utils.versions import version_tuple
 import json
 import time
 
@@ -50,12 +51,8 @@ class UpdateChecker(QNetworkAccessManager):
                 self._call_callback(False, remote_ver, hotfix, f"Version {remote_ver} is a pre-release, skipped")
                 return
 
-            def to_tuple(v):
-                parts = v.lstrip("v").split(".")
-                return tuple(int(x) for x in (parts + ["0", "0"])[:3])
-
-            remote_tuple = to_tuple(remote_ver)
-            local_tuple = to_tuple(c.VERSION_LAUNCHER)
+            remote_tuple = version_tuple(remote_ver)
+            local_tuple = version_tuple(c.VERSION_LAUNCHER)
 
             if remote_tuple > local_tuple:
                 self._call_callback(True, remote_ver, hotfix, "")

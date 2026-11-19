@@ -5,7 +5,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
-## [Sin publicar] - 4.0.0 (Rama: `feature/logs-tab`)
+## [4.0.0] - Sin publicar (Rama: `feature/logs-tab`)
 
 ### 🎨 Añadido
 - **Pestaña Logs Rediseñada**: Sistema de lectura incremental de logs por *chunks* en vivo que elimina parpadeos y congelamientos de interfaz. Incluye selector por marcas de tiempo e indicadores de sesión activa (punto verde) e históricas (punto gris).
@@ -14,6 +14,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Soporte AppImage**: Pipeline de CI/CD para la generación automática de paquetes ejecutables portátiles para Linux con empaquetado de librerías nativas (`libzip.so.5`).
 
 ### 🔄 Cambiado
+- **Versionado por tag**: la versión del binario se estampa desde el tag `vX.Y.Z` en CI (`scripts/stamp_version.py` → `src/build_info.py`), eliminando la edición manual de `VERSION_LAUNCHER`/`UPDATE_NAME`. Publicar es `git tag v4.0.0 && git push origin v4.0.0`; en desarrollo se reporta `0.0.0-dev` (ADR-0008).
 - **Ventanas secundarias alineadas al design system**: Asistente de primer arranque, asistente de migración, gestor de addons, creador de skin packs, configuración de juego, changelog y menú de la bandeja adoptan la paleta del tema y el color de acento vivo (incluidos los accents personalizados). Los `QInputDialog` nativos se sustituyen por un input temático.
 - **Diseño Adaptativo con FlowLayout**: La cabecera de la pestaña Play y los indicadores globales saltan dinámicamente de línea según el ancho de la ventana, evitando desbordamientos de interfaz.
 - **Rediseño de la Pestaña Herramientas**: Transformación de botones planos a tarjetas interactivas con iconos vectoriales dibujados en tiempo de ejecución, insignias de estado (*badges*) y animación *hover* teñida con el color de acento.

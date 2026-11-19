@@ -19,3 +19,6 @@ bin/*
 
 # Agentes IA — notas locales (no commitear)
 .agents/*.local.md
+
+# Version estampada por CI (scripts/stamp_version.py)
+src/_build_info_generated.py

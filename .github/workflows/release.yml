@@ -20,8 +20,14 @@
 #   - mcpelauncher-bins repo with compiled binaries as GitHub Releases
 #
 # ── How to trigger ──
-#   git tag v3.1.0
-#   git push origin v3.1.0
+#   git tag v4.0.0        # el tag es la fuente de verdad de la versión
+#   git push origin v4.0.0
+#   (workflow_dispatch también sirve: deja 'version' vacío si vienes de un tag)
+#
+# ── Versionado ──
+#   La versión se resuelve del tag (vX.Y.Z) o del input 'version' y se estampa
+#   en src/_build_info_generated.py antes de compilar (scripts/stamp_version.py).
+#   No se edita VERSION_LAUNCHER a mano.
 #
 # ── Dry-run (modo ensayo, vía workflow_dispatch con dry_run=true) ──
 #   Compila flatpak + tar.gz + AppImage y los sube como artifacts del run.
@@ -36,9 +42,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release (e.g. v3.1.0)"
-        required: true
-        default: "v3.1.0"
+        description: "Versión a publicar (vacío = tag que disparó el workflow)"
+        required: false
+        default: ""
+      release_name:
+        description: "Título de la release / UPDATE_NAME (vacío = 'Cianova Launcher vX')"
+        required: false
+        default: ""
       mcpelauncher_bins_version:
         description: "mcpelauncher-bins version to use (leave empty for latest)"
         required: false
@@ -62,20 +72,52 @@ on:
         type: boolean
         default: false
 
-  # ── Uncomment when ready for automatic release on tag push ──
-  # push:
-  #   tags:
-  #     - 'v*'
+  # ── Release automática al empujar un tag ──
+  # La versión sale del tag: `git tag v4.0.0 && git push origin v4.0.0`.
+  # Para un ensayo sin publicar, usar workflow_dispatch con dry_run=true.
+  push:
+    tags:
+      - 'v*'
 
 jobs:
   release:
     runs-on: ubuntu-24.04
     env:
-      VERSION: ${{ github.event.inputs.version || github.ref_name }}
       DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      # ── Resolve version (tag o input) ──
+      - name: Resolve version
+        env:
+          # Inputs vía env para no interpolar texto en el script (script injection).
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_RELEASE_NAME: ${{ github.event.inputs.release_name }}
+        run: |
+          RAW="$INPUT_VERSION"
+          if [ -z "$RAW" ] && [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            RAW="${GITHUB_REF_NAME}"
+          fi
+          if [ -z "$RAW" ]; then
+            echo "::error::Indica 'version' (p.ej. v4.0.0) o dispara el workflow desde un tag."
+            exit 1
+          fi
+          V="${RAW#v}"
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Versión inválida '$RAW' (esperado vX.Y.Z)."
+            exit 1
+          fi
+          NAME="$INPUT_RELEASE_NAME"
+          if [ -n "$NAME" ]; then
+            TITLE="Cianova Launcher v$V — $NAME"
+          else
+            TITLE="Cianova Launcher v$V"
+          fi
+          echo "VERSION=v$V" >> "$GITHUB_ENV"
+          echo "RELEASE_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_TITLE=$TITLE" >> "$GITHUB_ENV"
+          echo "Version resuelta: v$V (release: $TITLE)"
 
       # ── System dependencies ──
       - name: Install system dependencies
@@ -91,6 +133,15 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+
+      # ── Stamp version (tag -> binario) ──
+      - name: Stamp version into build
+        run: |
+          python3 scripts/stamp_version.py \
+            --version "$VERSION" \
+            --release-name "$RELEASE_NAME" \
+            --channel stable \
+            --commit "${GITHUB_SHA::7}"
 
       - name: Install Python dependencies
         run: |
@@ -235,19 +286,35 @@ jobs:
       # ── GitHub Release ──
       - name: Extract changelog section
         run: |
-          CHANGELOG_VERSION="${{ env.VERSION }}"
-          CHANGELOG_SECTION="${CHANGELOG_VERSION#v}"
-          CHANGELOG_SECTION="${CHANGELOG_SECTION%.*}"
-          awk -v ver="[$CHANGELOG_SECTION]" \
-            '/^# \[/ {if (found) exit; if (index($0, "# " ver) == 1) found=1}
-             found {print}' Docs/Changelog.md > Docs/Changelog-current.md
+          # VERSION es "vX.Y.Z": la sección del changelog es exactamente "## [X.Y.Z]".
+          VERSION_NUM="${VERSION#v}"
+          awk -v ver="$VERSION_NUM" '
+            $0 ~ "^## \\[" ver "\\]" { found=1; print; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' Docs/Changelog.md > Docs/Changelog-current.md
+          # Recorta separadores y líneas en blanco del final.
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("Docs/Changelog-current.md")
+          lines = p.read_text(encoding="utf-8").splitlines()
+          while lines and (not lines[-1].strip() or lines[-1].strip() == "---"):
+              lines.pop()
+          p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+          if ! grep -q '[^[:space:]]' Docs/Changelog-current.md; then
+            echo "::error::No existe la sección '## [$VERSION_NUM]' en Docs/Changelog.md"
+            exit 1
+          fi
+          echo "Sección del changelog extraída: ## [$VERSION_NUM]"
 
       - name: Create Release
         if: env.DRY_RUN != 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.VERSION }}
-          name: Cianova Launcher ${{ env.VERSION }}
+          name: ${{ env.RELEASE_TITLE }}
           body_path: Docs/Changelog-current.md
           fail_on_unmatched_files: false
           overwrite_files: true
@@ -379,11 +446,41 @@ jobs:
     runs-on: ubuntu-24.04
     needs: release
     env:
-      VERSION: ${{ github.event.inputs.version || github.ref_name }}
       DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      # ── Resolve version (tag o input) ──
+      - name: Resolve version
+        env:
+          # Inputs vía env para no interpolar texto en el script (script injection).
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_RELEASE_NAME: ${{ github.event.inputs.release_name }}
+        run: |
+          RAW="$INPUT_VERSION"
+          if [ -z "$RAW" ] && [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            RAW="${GITHUB_REF_NAME}"
+          fi
+          if [ -z "$RAW" ]; then
+            echo "::error::Indica 'version' (p.ej. v4.0.0) o dispara el workflow desde un tag."
+            exit 1
+          fi
+          V="${RAW#v}"
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Versión inválida '$RAW' (esperado vX.Y.Z)."
+            exit 1
+          fi
+          NAME="$INPUT_RELEASE_NAME"
+          if [ -n "$NAME" ]; then
+            TITLE="Cianova Launcher v$V — $NAME"
+          else
+            TITLE="Cianova Launcher v$V"
+          fi
+          echo "VERSION=v$V" >> "$GITHUB_ENV"
+          echo "RELEASE_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_TITLE=$TITLE" >> "$GITHUB_ENV"
+          echo "Version resuelta: v$V (release: $TITLE)"
 
       - name: Install system dependencies
         run: |
@@ -425,6 +522,15 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+
+      # ── Stamp version (tag -> binario) ──
+      - name: Stamp version into build
+        run: |
+          python3 scripts/stamp_version.py \
+            --version "$VERSION" \
+            --release-name "$RELEASE_NAME" \
+            --channel stable \
+            --commit "${GITHUB_SHA::7}"
 
       - name: Install Python dependencies
         run: |

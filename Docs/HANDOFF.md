@@ -12,8 +12,8 @@
 |---------|-------|
 | Versión estable | 3.2 (`mainqt6`) |
 | Versión en curso | **4.0.0 `[Sin publicar]`** en `feature/logs-tab` |
-| HEAD al cierre | `be59ae7` + commit de docs (rama local, **sin push**) |
-| Working tree | Limpio (tests 249 en verde) |
+| HEAD al cierre | `feature/logs-tab` (rama local, **sin push**) — versionado por tag incluido |
+| Working tree | Limpio (tests 274 en verde) |
 | Su principal feature de la rama | Logs tab rediseñada (chunks + combo + indicadores), overhaul UI/i18n/perf (sep), hotfix system, dominio `cianovalauncher.org` (CianovaTeam) |
 | Pendiente antes de release | Ver checklist de cierre en la sección 6 |
 
@@ -26,7 +26,7 @@
 | [`USAGE.md`](USAGE.md) | ✅ Actualizada (run.sh, args, tests, dialogs) |
 | [`API_REFERENCE.md`](API_REFERENCE.md) | ✅ Actualizada (complementos: install_ops, worker, ui_utils, values, dialogs) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | ✅ Convenio ADR + checklist release/hotfix |
-| [`adr/`](adr/README.md) | 🆕 6 ADRs (0001–0006) instaurando el convenio de decisiones |
+| [`adr/`](adr/README.md) | ✅ 8 ADRs (0001–0008) instaurando el convenio de decisiones |
 | `MANUAL DE USO.md` | ✅ Cabecera a 3.2/4.0.0 — contenido usuario aún con la Logs tab sin detallar |
 | `Docs/AGENTS.md` | ✅ Navegación extendida (Logs, hotfix, dialogs) |
 
@@ -122,7 +122,7 @@ Criterios de aceptación (cuando se implemente):
 ### Cierre de rama (versión 4.0.0)
 
 - [ ] Subir `feature/logs-tab` y abrir PR contra `mainqt6` (39 commits, revisión ya hecha)
-- [ ] Bump `VERSION_LAUNCHER` de `"3.2"` a `"4.0"` **en el commit de release**, no antes
-- [ ] Tag anotado `v4.0.0` sobre el merge en `mainqt6` (el tag es la fuente de verdad)
+- [ ] Tag anotado `v4.0.0` sobre el merge en `mainqt6` y `git push origin v4.0.0` — el tag es la fuente de verdad (ADR-0008); **no** se edita `VERSION_LAUNCHER`
+- [ ] Verificar que `Docs/Changelog.md` tiene la sección `## [4.0.0]` (el workflow falla si no existe o está vacía)
 - [ ] `version.json` (gh-pages + `flatpak-app`) solo cuando la release esté publicada
 - [ ] Borrar `feature/logs-tab` tras el merge (rama de larga vida ya cumplió su ciclo)
