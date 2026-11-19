@@ -14,12 +14,18 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Soporte AppImage**: Pipeline de CI/CD para la generación automática de paquetes ejecutables portátiles para Linux con empaquetado de librerías nativas (`libzip.so.5`).
 
 ### 🔄 Cambiado
+- **Ventanas secundarias alineadas al design system**: Asistente de primer arranque, asistente de migración, gestor de addons, creador de skin packs, configuración de juego, changelog y menú de la bandeja adoptan la paleta del tema y el color de acento vivo (incluidos los accents personalizados). Los `QInputDialog` nativos se sustituyen por un input temático.
 - **Diseño Adaptativo con FlowLayout**: La cabecera de la pestaña Play y los indicadores globales saltan dinámicamente de línea según el ancho de la ventana, evitando desbordamientos de interfaz.
 - **Rediseño de la Pestaña Herramientas**: Transformación de botones planos a tarjetas interactivas con iconos vectoriales dibujados en tiempo de ejecución, insignias de estado (*badges*) y animación *hover* teñida con el color de acento.
 - **Optimización de Modo Claro**: Mejora del contraste en tipografía secundaria (`#404040`) y bordes adaptativos en el tema claro para una lectura cómoda.
 - **Tarjetas de Versión Ampliadas**: Incrementado el tamaño base a 200×200px con iconos de 96px para destacar la selección de versión.
 
 ### 🛠️ Corregido
+- **Rendimiento general**: caché LRU en la resolución de versiones, *debounce* en búsquedas, comprobación de sesión de Google fuera del hilo de UI, vista previa de capturas reducida a 900px y sin reconstrucción de rejillas cuando el escaneo no cambió.
+- **Pestaña Packs**: los addons vuelven a listarse (mapeo de claves `folder`/`description`/`icon_path` → `type`/`desc`/`icon`).
+- **Hojas de estilo**: eliminada la acumulación infinita de QSS al cambiar de tema en los asistentes y en la configuración de juego.
+- **Ajustes**: la escala de UI se persiste como dato (antes se guardaba el texto `"1.5 (150%)"`, que rompía `QT_SCALE_FACTOR`).
+- **CI**: dependencias instaladas desde `requirements.txt` (recupera `pypresence`/Discord RPC), icono correcto del AppImage y modo `dry_run` para probar el pipeline sin publicar.
 - Eliminada la duplicación no deseada de fondos en las áreas de scroll de las pestañas Play y Herramientas.
 - Corregida la lectura y resolución de archivos de log dentro del entorno aislado de Flatpak (`.var/app/org.cianova.Launcher`).
 - Ajustado el hover CSS en selectores desplegables (`QComboBox`) eliminando bordes oscuros en la parte superior e inferior.

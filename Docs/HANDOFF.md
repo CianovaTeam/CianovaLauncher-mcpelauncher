@@ -12,8 +12,8 @@
 |---------|-------|
 | Versión estable | 3.2 (`mainqt6`) |
 | Versión en curso | **4.0.0 `[Sin publicar]`** en `feature/logs-tab` |
-| HEAD al cierre | `1384aebe` (fix CI AppImage libzip + node24) |
-| Working tree | `Docs/Changelog.md` modificado (reescrito a Keep a Changelog + entrada 4.0.0), docs nuevos sin commit |
+| HEAD al cierre | `be59ae7` + commit de docs (rama local, **sin push**) |
+| Working tree | Limpio (tests 249 en verde) |
 | Su principal feature de la rama | Logs tab rediseñada (chunks + combo + indicadores), overhaul UI/i18n/perf (sep), hotfix system, dominio `cianovalauncher.org` (CianovaTeam) |
 | Pendiente antes de release | Ver checklist de cierre en la sección 6 |
 
@@ -118,3 +118,11 @@ Criterios de aceptación (cuando se implemente):
 - [ ] ADR nuevo si la decisión es significativa (ver convenio en `CONTRIBUTING.md`)
 - [ ] Mapas de módulos actualizados en `AGENTS.md` si hay módulos nuevos
 - [ ] `VERSION_LAUNCHER` + release flags listos si toca publicar
+
+### Cierre de rama (versión 4.0.0)
+
+- [ ] Subir `feature/logs-tab` y abrir PR contra `mainqt6` (39 commits, revisión ya hecha)
+- [ ] Bump `VERSION_LAUNCHER` de `"3.2"` a `"4.0"` **en el commit de release**, no antes
+- [ ] Tag anotado `v4.0.0` sobre el merge en `mainqt6` (el tag es la fuente de verdad)
+- [ ] `version.json` (gh-pages + `flatpak-app`) solo cuando la release esté publicada
+- [ ] Borrar `feature/logs-tab` tras el merge (rama de larga vida ya cumplió su ciclo)
