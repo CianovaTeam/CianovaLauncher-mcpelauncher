@@ -157,7 +157,6 @@ class CustomDialog(QDialog):
 
             # Apply styles based on option text
             opt_low = opt.lower()
-            is_positive = any(word in opt_low for word in ["sí", "yes", "ok", "confirm", "instalar", "play", "jugar"])
             is_negative = any(word in opt_low for word in ["no", "cancel", "borrar", "delete", "eliminar"])
 
             bg_color = self.accent

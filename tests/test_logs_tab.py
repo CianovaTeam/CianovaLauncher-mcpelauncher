@@ -127,3 +127,28 @@ def test_selecting_previous_log_resets_scroll_and_shows_it(logs_tab, log_session
     assert "log de la sesion anterior" in logs_tab._text.toPlainText()
     assert c.t("UI_LOG_PREV_SESSION") in logs_tab._hint_label.text()
     assert logs_tab._current_log_name == LOG_NAME
+
+
+class ThemedMockApp(MockApp):
+    """MockApp with the live theme attributes the tab reads."""
+
+    def __init__(self, is_dark=True, accent="#1f6aa5"):
+        super().__init__()
+        self.is_dark_mode = is_dark
+        self.current_accent_color = accent
+
+
+@pytest.mark.parametrize("is_dark", [True, False])
+def test_header_badge_renders_in_both_modes(qapp, log_session, is_dark):
+    tab = LogsTab(None, ThemedMockApp(is_dark=is_dark))
+    tab.update_theme_styles()
+    assert not tab.badge_log.pixmap().isNull()
+    tab._live_timer.stop()
+    tab.deleteLater()
+
+
+def test_theme_uses_accent_for_export_button(qapp, log_session):
+    tab = LogsTab(None, ThemedMockApp(accent="#f59e0b"))
+    assert "#f59e0b" in tab._export_btn.styleSheet()
+    tab._live_timer.stop()
+    tab.deleteLater()

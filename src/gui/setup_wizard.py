@@ -401,25 +401,24 @@ class SetupWizard(QDialog):
         """Handle color theme selection and update the UI accent colors."""
         self.app.config_manager.set(c.CONFIG_KEY_COLOR_THEME, theme_key)
         self.app.apply_theme_settings()
+        # The wizard has its own stylesheet (buttons, titles) built from the
+        # accent, so it must be re-applied after the app accent changes.
+        self.apply_styles()
+        self._paint_theme_buttons(theme_key)
 
+    def _paint_theme_buttons(self, current):
+        """Paint the color gallery, marking ``current`` as the selected theme."""
+        if not getattr(self, "theme_btns", None):
+            return
         for btn, key in self.theme_btns:
             color = c.THEME_COLOR_MAP.get(key, "#1f6aa5")
             border_c = self._palette["border"]
-            border_w = 3 if key == theme_key else 2
+            border_w = 3 if key == current else 2
             btn.setStyleSheet(f"background-color: {color}; border-radius: 22px; border: {border_w}px solid {border_c};")
 
     def refresh_theme_gallery_styles(self):
         """Re-stylize the color theme gallery buttons for the current appearance mode."""
-        if not getattr(self, "theme_btns", None):
-            return
-        current = self.app.config.get(c.CONFIG_KEY_COLOR_THEME)
-        for btn, key in self.theme_btns:
-            color = c.THEME_COLOR_MAP.get(key, "#1f6aa5")
-            border_c = "#555555" if self._mode == "Dark" else "#b9c3cf"
-            if key == current:
-                btn.setStyleSheet(f"background-color: {color}; border-radius: 22px; border: 3px solid white;")
-            else:
-                btn.setStyleSheet(f"background-color: {color}; border-radius: 22px; border: 2px solid {border_c};")
+        self._paint_theme_buttons(self.app.config.get(c.CONFIG_KEY_COLOR_THEME))
 
     def refresh_all_strings(self):
         """Reload all UI text labels to reflect the currently selected language."""

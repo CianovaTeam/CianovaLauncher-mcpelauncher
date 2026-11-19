@@ -3,13 +3,12 @@ import re
 import shutil
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QTextEdit,
                                QPushButton, QComboBox, QLabel, QFrame)
-from PySide6.QtCore import Qt, QTimer, QRect
-from PySide6.QtGui import QPainter, QPixmap, QFont
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QFont
 from src import constants as c
 from src.utils.logger import logger
 from src.utils.dialogs import ask_save_filename_native
-from src.utils.image_manager import ImageManager
-from src.utils.resource_path import resource_path
+from src.utils.pixel_badge import render_pixel_badge
 from src.utils.colors import adjust_color, hex_to_rgba
 
 
@@ -305,33 +304,7 @@ class LogsTab(QWidget):
             border: 1px solid {"rgba(255, 255, 255, 0.12)" if is_dark else "rgba(0, 0, 0, 0.08)"};
             border-radius: 12px;
         """)
-        log_icon_path = resource_path("log_pixel.svg")
-        if os.path.exists(log_icon_path):
-            if is_dark:
-                icon = ImageManager.get_icon("log_pixel.svg")
-                pix = QPixmap(24, 24)
-                pix.fill(Qt.transparent)
-                p = QPainter(pix)
-                p.setRenderHint(QPainter.Antialiasing)
-                p.setRenderHint(QPainter.SmoothPixmapTransform)
-                icon.paint(p, QRect(0, 0, 24, 24))
-                p.end()
-                self.badge_log.setPixmap(pix)
-            else:
-                try:
-                    with open(log_icon_path, "r", encoding="utf-8") as f:
-                        svg_content = f.read()
-                    svg_light = svg_content.replace('fill="#ffffff"', 'fill="#18191c"').replace('fill="#1e1e24"', 'fill="#f3f4f6"')
-                    from PySide6.QtSvg import QSvgRenderer
-                    renderer = QSvgRenderer(svg_light.encode("utf-8"))
-                    pix = QPixmap(24, 24)
-                    pix.fill(Qt.transparent)
-                    p = QPainter(pix)
-                    renderer.render(p)
-                    p.end()
-                    self.badge_log.setPixmap(pix)
-                except Exception:
-                    self.badge_log.setPixmap(ImageManager.get_icon("log_pixel.svg").pixmap(24, 24))
+        render_pixel_badge(self.badge_log, "log_pixel.svg", size=24, is_dark=is_dark)
 
         # Live pill
         live = bool(self._combo.currentData()) and self._combo.currentData() == self._current_log_name
