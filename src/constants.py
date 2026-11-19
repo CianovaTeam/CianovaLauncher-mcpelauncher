@@ -189,7 +189,10 @@ VERSION_MANIFEST_URL = "https://raw.githubusercontent.com/PlaGaPlusDev/mcpelaunc
 
 # ── Update checker ──
 UPDATE_CHECK_URL = "https://cianovateam.github.io/flatpak-app/version.json"  # Repositorio dedicado: CianovaTeam/flatpak-app (vía GitHub Pages)
-UPDATE_CHECK_INTERVAL = 86400  # 24h between automatic checks
+# 6h: los hotfixes llegan el mismo día sin generar tráfico apreciable (JSON pequeño).
+UPDATE_CHECK_INTERVAL = 6 * 3600
+# Página oficial de descarga; la abre el botón "Actualizar" de los avisos.
+UPDATE_PAGE_URL = "https://cianovalauncher.org/"
 VERSION_WARNINGS_URL = "https://raw.githubusercontent.com/PlaGaPlusDev/mcpelauncher-versiondb/master/version-warnings.json"
 
 

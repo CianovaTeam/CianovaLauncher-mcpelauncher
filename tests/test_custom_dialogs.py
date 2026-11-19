@@ -97,3 +97,22 @@ def test_ask_text_returns_false_on_cancel(qapp, monkeypatch):
 
     monkeypatch.setattr("src.gui.custom_dialogs.TextInputDialog", FakeDialog)
     assert ask_text(Host(), "t", "l") == ("", False)
+
+
+def test_first_option_is_primary_and_rest_are_secondary(qapp):
+    host = Host(accent="#f59e0b")
+    dlg = CustomDialog(host, "t", "m", options=["Actualizar", "Cerrar"])
+    update, close = dlg.findChildren(QPushButton)
+
+    assert "background-color: #f59e0b" in update.styleSheet()
+    assert "background-color: transparent" in close.styleSheet()
+    assert "#f59e0b" not in close.styleSheet().split("QPushButton:hover")[0]
+
+
+def test_negative_option_is_red_regardless_of_position(qapp):
+    host = Host(accent="#f59e0b")
+    dlg = CustomDialog(host, "t", "m", options=["Cerrar", "No"])
+    _, no = dlg.findChildren(QPushButton)
+
+    assert c.COLOR_RED_BUTTON in no.styleSheet()
+    assert "background-color: #f59e0b" not in no.styleSheet()

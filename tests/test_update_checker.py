@@ -128,3 +128,37 @@ class TestCallback:
         res = _run(checker, FakeReply(payload=json.dumps({
             "latest_version": c.VERSION_LAUNCHER, "hotfix": hotfix})))
         assert res["hotfix"] == hotfix
+
+
+class TestShouldNotifyHotfix:
+    def test_valid_hotfix_is_shown(self):
+        from src.core.update_checker import should_notify_hotfix
+
+        assert should_notify_hotfix({"id": "hf-1", "title": "x"}) is True
+
+    def test_ignored_id_is_not_shown_again(self):
+        from src.core.update_checker import should_notify_hotfix
+
+        assert should_notify_hotfix({"id": "hf-1"}, "hf-1") is False
+
+    def test_other_id_is_still_shown(self):
+        from src.core.update_checker import should_notify_hotfix
+
+        assert should_notify_hotfix({"id": "hf-2"}, "hf-1") is True
+
+    def test_payload_without_id_is_skipped(self):
+        from src.core.update_checker import should_notify_hotfix
+
+        assert should_notify_hotfix({"title": "sin id"}) is False
+
+    @pytest.mark.parametrize("payload", [None, "", [], "hf-1"])
+    def test_non_dict_payload_is_skipped(self, payload):
+        from src.core.update_checker import should_notify_hotfix
+
+        assert should_notify_hotfix(payload) is False
+
+
+def test_update_check_settings_are_sane():
+    """El aviso debe ser accionable y llegar el mismo día."""
+    assert c.UPDATE_PAGE_URL.startswith("https://")
+    assert 0 < c.UPDATE_CHECK_INTERVAL <= 6 * 3600

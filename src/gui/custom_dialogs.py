@@ -155,31 +155,19 @@ class CustomDialog(QDialog):
             btn.setMinimumHeight(38)
             btn.setMinimumWidth(110)
 
-            # Apply styles based on option text
+            # Apply styles based on option position and text: the first option
+            # is the primary action (accent), destructive ones go red, and any
+            # remaining option is a neutral secondary button.
             opt_low = opt.lower()
             is_negative = any(word in opt_low for word in ["no", "cancel", "borrar", "delete", "eliminar"])
+            is_primary = i == 0 and not is_negative
 
-            bg_color = self.accent
             if is_negative:
-                bg_color = c.COLOR_RED_BUTTON
-
-            r = int(bg_color[1:3], 16)
-            g = int(bg_color[3:5], 16)
-            b = int(bg_color[5:7], 16)
-            btn.setStyleSheet(f"""
-                QPushButton {{
-                    background-color: {bg_color};
-                    color: white;
-                    border: none;
-                    border-radius: 6px;
-                    font-weight: bold;
-                    font-size: 13px;
-                    padding: 8px 16px;
-                }}
-                QPushButton:hover {{
-                    background-color: rgba({r}, {g}, {b}, 0.82);
-                }}
-            """)
+                btn.setStyleSheet(self._button_style(c.COLOR_RED_BUTTON))
+            elif is_primary:
+                btn.setStyleSheet(self._button_style(self.accent))
+            else:
+                btn.setStyleSheet(self._secondary_button_style())
 
             btn.clicked.connect(lambda checked=False, val=opt: self.close_with_result(val))
             self.btn_layout.addWidget(btn)
@@ -199,6 +187,45 @@ class CustomDialog(QDialog):
                 background-color: transparent;
             }}
         """)
+
+    @staticmethod
+    def _button_style(bg_color):
+        """Return the QSS for a filled button in ``bg_color``."""
+        r = int(bg_color[1:3], 16)
+        g = int(bg_color[3:5], 16)
+        b = int(bg_color[5:7], 16)
+        return f"""
+            QPushButton {{
+                background-color: {bg_color};
+                color: white;
+                border: none;
+                border-radius: 6px;
+                font-weight: bold;
+                font-size: 13px;
+                padding: 8px 16px;
+            }}
+            QPushButton:hover {{
+                background-color: rgba({r}, {g}, {b}, 0.82);
+            }}
+        """
+
+    def _secondary_button_style(self):
+        """Return the QSS for an outlined, non-destructive secondary button."""
+        return f"""
+            QPushButton {{
+                background-color: transparent;
+                color: {self.text_color};
+                border: 1px solid {self.border_color};
+                border-radius: 6px;
+                font-weight: bold;
+                font-size: 13px;
+                padding: 8px 16px;
+            }}
+            QPushButton:hover {{
+                border-color: {self.accent};
+                color: {self.accent};
+            }}
+        """
 
     def close_with_result(self, value):
         """Close the dialog and store the selected button value as the result."""

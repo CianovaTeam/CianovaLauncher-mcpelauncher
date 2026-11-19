@@ -7,9 +7,22 @@ import json
 import time
 
 
+def should_notify_hotfix(hotfix, ignored_id=""):
+    """Return True when a hotfix payload must be shown to the user.
+
+    A hotfix is identified by ``id``; once the user ignores it, the same id is
+    never shown again. Payloads without an id are ignored (cannot be deduped).
+    """
+    if not isinstance(hotfix, dict):
+        return False
+    hotfix_id = hotfix.get("id", "")
+    if not hotfix_id:
+        return False
+    return hotfix_id != ignored_id
+
+
 class UpdateChecker(QNetworkAccessManager):
     """Async launcher update checker using GitHub Pages version.json."""
-
     def __init__(self, parent=None):
         super().__init__(parent)
         self._check_callback = None

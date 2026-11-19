@@ -13,7 +13,7 @@
 | Versión estable | 3.2 (`mainqt6`) |
 | Versión en curso | **4.0.0 `[Sin publicar]`** en `feature/logs-tab` |
 | HEAD al cierre | `feature/logs-tab` (rama local, **sin push**) — versionado por tag incluido |
-| Working tree | Limpio (tests 274 en verde) |
+| Working tree | Limpio (tests 295 en verde) |
 | Su principal feature de la rama | Logs tab rediseñada (chunks + combo + indicadores), overhaul UI/i18n/perf (sep), hotfix system, dominio `cianovalauncher.org` (CianovaTeam) |
 | Pendiente antes de release | Ver checklist de cierre en la sección 6 |
 

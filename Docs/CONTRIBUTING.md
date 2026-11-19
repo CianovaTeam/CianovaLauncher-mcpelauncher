@@ -96,6 +96,7 @@ Las decisiones arquitectónicas significativas se documentan como **ADRs** en `D
 | [0005](adr/0005-hotfix-via-version-json.md) | Hotfixes críticos vía campo `hotfix` en `version.json` | Accepted |
 | [0006](adr/0006-dialogos-nativos-zenity.md) | Diálogos de archivos via zenity con fallback QFileDialog | Accepted |
 | [0007](adr/0007-repositorio-flatpak-dedicado.md) | Repositorio Flatpak dedicado `CianovaTeam/flatpak-app` | Accepted |
+| [0008](adr/0008-versionado-por-tag.md) | Versionado por tag con `build_info` estampado en build | Accepted |
 
 > Nota: los ADR-0001–0004 son retro-documentados (decisiones tomadas antes de instaurar el convenio) y ofrecen el *porqué* de las reglas R1–R8 del `AGENTS.md` raíz.
 
@@ -103,14 +104,27 @@ Las decisiones arquitectónicas significativas se documentan como **ADRs** en `D
 
 ## Release y hotfix
 
-El workflow `.github/workflows/release.yml` es `workflow_dispatch` con inputs: `version`, `mcpelauncher_bins_version`, `is_hotfix`, `hotfix_reason`, `hotfix_force`. Antes de disparar un release:
+La versión sale **del tag** (`vX.Y.Z`), no de `constants.py` (ver [ADR-0008](adr/0008-versionado-por-tag.md)). El workflow `.github/workflows/release.yml` se dispara con `push` de un tag `v*` o con `workflow_dispatch` (inputs: `version`, `release_name`, `mcpelauncher_bins_version`, `is_hotfix`, `hotfix_reason`, `hotfix_force`, `dry_run`).
 
-- [ ] `VERSION_LAUNCHER` actualizada en `src/constants.py`
-- [ ] `Docs/Changelog.md` actualizado (formato Keep a Changelog + SemVer)
-- [ ] Versión puesta en el input `version` (y en la release del job AppImage)
-- [ ] Si es hotfix: `is_hotfix=true` + `hotfix_reason` describiendo el problema crítico; `version.json` se actualizará en ambos lados (gh-pages + `CianovaTeam/flatpak-app`) con el bloque `hotfix`
-- [ ] Assets esperados al terminar: `.flatpak`, `.tar.gz`, `.AppImage` + repositorio Flatpak en `CianovaTeam/flatpak-app` (main, servido vía Pages)
+### Release normal
+
+- [ ] `Docs/Changelog.md` tiene la sección `## [X.Y.Z]` (el workflow **falla** si no existe o está vacía)
+- [ ] `git tag vX.Y.Z && git push origin vX.Y.Z`
+- [ ] El workflow estampa la versión en el binario, compila `.flatpak`, `.tar.gz` y `.AppImage`
+- [ ] El job `release` crea la release como **draft**; el job `appimage` la **publica** al subir el AppImage (si falla, queda en draft y `publish` no actualiza `version.json`)
+- [ ] `version.json` (gh-pages + `CianovaTeam/flatpak-app`) se actualiza en el job `publish`, solo si `release` **y** `appimage` terminaron bien
 - [ ] Secret `FLATPAK_APP_TOKEN` válido (push cross-repo al repo dedicado)
+
+### Hotfix urgente (misma versión, sin bump)
+
+Un hotfix **re-publica una versión ya existente** para que los usuarios que ya la tienen reciban el aviso. El tag ya existe, así que no se empuja de nuevo: se lanza el workflow a mano.
+
+1. Actions → *Release* → *Run workflow*.
+2. `version`: la versión **ya publicada** (p. ej. `v4.0.0`).
+3. `is_hotfix`: ✅ y `hotfix_reason`: descripción del problema crítico (obligatoria).
+4. `hotfix_force`: ✅ solo si el usuario no debe poder ignorarlo.
+5. Al terminar, `version.json` incluye `hotfix: { id, title, body, force }`; los clientes lo ven en la siguiente comprobación (cada 6 h o al arrancar) y el botón **Actualizar** abre `https://cianovalauncher.org/`.
+6. Un release normal posterior borra automáticamente el bloque `hotfix`.
 
 ---
 

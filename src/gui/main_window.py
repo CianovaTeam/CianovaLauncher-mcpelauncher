@@ -3,8 +3,9 @@ from PySide6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                              QComboBox, QApplication, QSystemTrayIcon, QMenu,
                              QGraphicsDropShadowEffect, QGraphicsOpacityEffect)
 from PySide6.QtCore import (Qt, QTimer, QPropertyAnimation, QParallelAnimationGroup,
-                            QEasingCurve, Property, QRectF, QRect, QSize, QPoint, QThread)
-from PySide6.QtGui import QIcon, QPixmap, QPainter, QColor, QPainterPath, QAction, QPen, QFontMetrics, QFont, QPalette
+                            QEasingCurve, Property, QRectF, QRect, QSize, QPoint, QThread, QUrl)
+from PySide6.QtGui import (QIcon, QPixmap, QPainter, QColor, QPainterPath, QAction, QPen,
+                           QFontMetrics, QFont, QPalette, QDesktopServices)
 import os
 import re
 import sys
@@ -26,7 +27,7 @@ from src.gui.migration_wizard import MigrationWizard
 from src.gui.game_config_dialog import GameConfigDialog
 from src.core import app_logic
 from src.core.discord_rpc import DiscordRPC
-from src.core.update_checker import UpdateChecker
+from src.core.update_checker import UpdateChecker, should_notify_hotfix
 from src.gui.tabs.play_tab import PlayTab
 from src.gui.tabs.tools_tab import ToolsTab
 from src.gui.tabs.settings_tab import SettingsTab
@@ -2314,6 +2315,14 @@ class CianovaLauncherApp(QMainWindow):
 
         QTimer.singleShot(3000, self._check_remote_update)
 
+        # Re-check while the app stays open: the timer only fires the network
+        # request when UPDATE_CHECK_INTERVAL has actually elapsed.
+        if not getattr(self, "_update_poll_timer", None):
+            self._update_poll_timer = QTimer(self)
+            self._update_poll_timer.setInterval(30 * 60 * 1000)
+            self._update_poll_timer.timeout.connect(self._check_remote_update)
+            self._update_poll_timer.start()
+
     def _check_remote_update(self):
         """Fetch version.json from GitHub Pages and notify if a newer version exists."""
         last_check = self.config.get(c.CONFIG_KEY_UPDATE_LAST_CHECK, 0)
@@ -2323,7 +2332,9 @@ class CianovaLauncherApp(QMainWindow):
         if now - last_check < c.UPDATE_CHECK_INTERVAL:
             return
 
-        self._update_checker = UpdateChecker(self)
+        # Reuse a single checker: creating one per check leaked QObjects.
+        if getattr(self, "_update_checker", None) is None:
+            self._update_checker = UpdateChecker(self)
         self._update_checker.check(on_result=lambda ok, ver, hf, err: self._on_remote_check(ok, ver, hf, ignored))
 
         self.config_manager.set(c.CONFIG_KEY_UPDATE_LAST_CHECK, now)
@@ -2338,35 +2349,42 @@ class CianovaLauncherApp(QMainWindow):
             self._handle_hotfix(hotfix)
 
         if available and remote_ver != ignored:
-            messagebox.showinfo(self, c.t("UI_INFO_TITLE"),
-                              c.t("UI_UPDATE_AVAILABLE", version=remote_ver))
+            dialog = messagebox.CustomDialog(
+                self, c.t("UI_INFO_TITLE"),
+                c.t("UI_UPDATE_AVAILABLE", version=remote_ver),
+                options=[c.t("UI_HOTFIX_UPDATE"), c.t("UI_BUTTON_CLOSE")])
+            dialog.exec()
+            if dialog.result_value == c.t("UI_HOTFIX_UPDATE"):
+                self._open_update_page()
+
+    def _open_update_page(self):
+        """Open the official download page (used by the update/hotfix dialogs)."""
+        QDesktopServices.openUrl(QUrl(c.UPDATE_PAGE_URL))
 
     def _handle_hotfix(self, hotfix):
         """Show the hotfix dialog unless its id was already acknowledged/ignored."""
-        if not isinstance(hotfix, dict):
-            return
-        hf_id = hotfix.get("id", "")
-        if not hf_id:
-            return
         ignored_hf = self.config.get(c.CONFIG_KEY_UPDATE_IGNORE_HOTFIX, "")
-        if hf_id == ignored_hf:
+        if not should_notify_hotfix(hotfix, ignored_hf):
             return
 
+        hf_id = hotfix["id"]
         title = hotfix.get("title") or c.t("UI_HOTFIX_TITLE")
         body = hotfix.get("body") or ""
         force = bool(hotfix.get("force", False))
         msg = c.t("UI_HOTFIX_MSG", body=body) if body else c.t("UI_HOTFIX_MSG")
 
-        if force:
-            # Mandatory hotfix: only an acknowledgement button, cannot be ignored.
-            messagebox.showwarning(self, title, msg)
-            return
+        # A forced hotfix only offers "Actualizar": it cannot be dismissed as
+        # ignored, but the user still chooses when to update.
+        options = [c.t("UI_HOTFIX_UPDATE")]
+        if not force:
+            options.append(c.t("UI_HOTFIX_IGNORE"))
 
-        dialog = messagebox.CustomDialog(
-            self, title, msg, icon_type="warning",
-            options=[c.t("UI_HOTFIX_UPDATE"), c.t("UI_HOTFIX_IGNORE")])
+        dialog = messagebox.CustomDialog(self, title, msg, icon_type="warning", options=options)
         dialog.exec()
-        if dialog.result_value == c.t("UI_HOTFIX_IGNORE"):
+
+        if dialog.result_value == c.t("UI_HOTFIX_UPDATE"):
+            self._open_update_page()
+        elif dialog.result_value == c.t("UI_HOTFIX_IGNORE"):
             self.config_manager.set(c.CONFIG_KEY_UPDATE_IGNORE_HOTFIX, hf_id)
 
     def show_update_changelog(self, version):

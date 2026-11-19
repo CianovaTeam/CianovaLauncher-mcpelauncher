@@ -22,6 +22,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Tarjetas de Versión Ampliadas**: Incrementado el tamaño base a 200×200px con iconos de 96px para destacar la selección de versión.
 
 ### 🛠️ Corregido
+- **Avisos de actualización accionables**: el botón *Actualizar* de los diálogos de versión/hotfix abre la página oficial de descarga; antes cerraba el diálogo sin hacer nada. Los hotfixes forzados ya no se pueden ignorar (solo ofrecen *Actualizar*) y el botón secundario de los diálogos deja de usar el color de acento.
+- **Hotfixes más rápidos**: la comprobación remota pasa de 24 h a 6 h y se repite periódicamente mientras la app está abierta (antes solo al arrancar).
+- **Publicación de `version.json`**: se movió a un job `publish` que depende de `release` y `appimage`, de modo que no se anuncia una versión con assets incompletos si falla el AppImage.
 - **Rendimiento general**: caché LRU en la resolución de versiones, *debounce* en búsquedas, comprobación de sesión de Google fuera del hilo de UI, vista previa de capturas reducida a 900px y sin reconstrucción de rejillas cuando el escaneo no cambió.
 - **Pestaña Packs**: los addons vuelven a listarse (mapeo de claves `folder`/`description`/`icon_path` → `type`/`desc`/`icon`).
 - **Hojas de estilo**: eliminada la acumulación infinita de QSS al cambiar de tema en los asistentes y en la configuración de juego.

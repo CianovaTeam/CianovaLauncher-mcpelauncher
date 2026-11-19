@@ -13,6 +13,7 @@
 # Jobs run in parallel after PyInstaller:
 #   - release: Flatpak bundle, portable tar.gz, release, gh-pages deploy
 #   - appimage: AppImage creation (runs after release to upload to existing tag)
+#   - publish: version.json (gh-pages + flatpak-app) once release+appimage pass
 #
 # ── Prerequisites ──
 #   - GPG_PRIVATE_KEY secret: the private GPG key for signing the Flatpak repo
@@ -42,7 +43,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versión a publicar (vacío = tag que disparó el workflow)"
+        description: "Versión a publicar (vacío = tag que disparó el workflow). En un hotfix, la versión YA publicada (p.ej. v4.0.0)."
         required: false
         default: ""
       release_name:
@@ -53,7 +54,7 @@ on:
         description: "mcpelauncher-bins version to use (leave empty for latest)"
         required: false
       is_hotfix:
-        description: "¿Es un hotfix? (re-publicación de la misma versión para un fix urgente)"
+        description: "¿Es un hotfix? Re-publica una versión ya publicada (mismo tag) y avisa a los usuarios vía version.json."
         required: false
         type: boolean
         default: false
@@ -337,97 +338,6 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      # ── Update version.json ──
-      # Dual-write durante la transición:
-      #   (a) launcher gh-pages  → compatibilidad con builds antiguos que
-      #       aún leen https://cianovalauncher.org/version.json
-      #   (b) CianovaTeam/flatpak-app (nuevo repositorio dedicado) → build
-      #       nuevos (UPDATE_CHECK_URL ya apunta allí). Token desde el
-      #       secret FLATPAK_APP_TOKEN.
-      - name: Update version.json on gh-pages
-        if: env.DRY_RUN != 'true'
-        uses: actions/github-script@v8
-        env:
-          VERSION: ${{ env.VERSION }}
-          IS_HOTFIX: ${{ github.event.inputs.is_hotfix || 'false' }}
-          HOTFIX_REASON: ${{ github.event.inputs.hotfix_reason }}
-          HOTFIX_FORCE: ${{ github.event.inputs.hotfix_force || 'false' }}
-          FLATPAK_APP_TOKEN: ${{ secrets.FLATPAK_APP_TOKEN }}
-        with:
-          script: |
-            const version = process.env.VERSION.replace(/^v/, '');
-            const isHotfix = process.env.IS_HOTFIX === 'true';
-            const reason = (process.env.HOTFIX_REASON || '').trim();
-            const force = process.env.HOTFIX_FORCE === 'true';
-
-            if (isHotfix && !reason) {
-              core.setFailed('hotfix_reason es obligatorio cuando is_hotfix=true');
-              return;
-            }
-
-            let existing = { latest_version: '', prerelease: false };
-            let sha;
-            try {
-              const res = await github.rest.repos.getContent({ owner: context.repo.owner, repo: context.repo.repo, path: 'version.json', ref: 'gh-pages' });
-              sha = res.data.sha;
-              existing = JSON.parse(Buffer.from(res.data.content, 'base64').toString('utf-8'));
-            } catch (e) {
-              core.info('version.json no encontrado en gh-pages, se creará.');
-            }
-
-            const newData = {
-              latest_version: version,
-              prerelease: false,
-            };
-
-            if (isHotfix) {
-              const crypto = require('crypto');
-              const id = 'hf-' + crypto.createHash('sha1')
-                .update(version + '|' + reason).digest('hex').slice(0, 12);
-              newData.hotfix = {
-                id: id,
-                title: reason.slice(0, 80),
-                body: reason,
-                force: force,
-              };
-            } else {
-              delete existing.hotfix;
-            }
-
-            const content = Buffer.from(JSON.stringify(newData, null, 2) + '\n').toString('base64');
-
-            // (a) gh-pages del launcher — compatibilidad con builds antiguos
-            await github.rest.repos.createOrUpdateFileContents({
-              owner: context.repo.owner, repo: context.repo.repo,
-              path: 'version.json',
-              message: `Update version.json to ${version}${isHotfix ? ' (hotfix)' : ''}`,
-              content, branch: 'gh-pages', sha,
-            });
-            core.info('version.json actualizado en gh-pages');
-
-            // (b) CianovaTeam/flatpak-app — repositorio dedicado
-            if (process.env.FLATPAK_APP_TOKEN) {
-              let faSha;
-              try {
-                const eq = await octokit.request('GET /repos/{owner}/{repo}/contents/{path}', {
-                  owner: 'CianovaTeam', repo: 'flatpak-app', path: 'version.json', ref: 'main',
-                  headers: { authorization: `token ${process.env.FLATPAK_APP_TOKEN}` },
-                });
-                faSha = eq.data.sha;
-              } catch (e) {
-                core.info('version.json no encontrado en flatpak-app, se creará.');
-              }
-              await octokit.request('PUT /repos/{owner}/{repo}/contents/{path}', {
-                owner: 'CianovaTeam', repo: 'flatpak-app', path: 'version.json',
-                message: `Update version.json to ${version}${isHotfix ? ' (hotfix)' : ''}`,
-                content, branch: 'main', sha: faSha,
-                headers: { authorization: `token ${process.env.FLATPAK_APP_TOKEN}` },
-              });
-              core.info('version.json actualizado en CianovaTeam/flatpak-app');
-            } else {
-              core.warning('FLATPAK_APP_TOKEN no definido: version.json solo actualizado en gh-pages');
-            }
-
       # ── Deploy Flatpak repo a CianovaTeam/flatpak-app (main) ──
       # Repositorio dedicado servido vía GitHub Pages:
       # https://cianovateam.github.io/flatpak-app/repo_dist
@@ -703,3 +613,135 @@ jobs:
           name: dry-run-appimage-${{ env.VERSION }}
           path: CianovaLauncher-${{ env.VERSION }}-x86_64.AppImage
           retention-days: 7
+
+  # ── Aviso de versión (version.json) ──
+  # Depende de release Y appimage: si cualquiera falla, no se anuncia una
+  # versión con assets incompletos. Los hotfixes reutilizan el mismo tag y
+  # solo cambian el bloque `hotfix` de version.json.
+  publish:
+    runs-on: ubuntu-24.04
+    needs: [release, appimage]
+    env:
+      DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+    steps:
+      - name: Resolve version
+        env:
+          # Inputs vía env para no interpolar texto en el script (script injection).
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_RELEASE_NAME: ${{ github.event.inputs.release_name }}
+        run: |
+          RAW="$INPUT_VERSION"
+          if [ -z "$RAW" ] && [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            RAW="${GITHUB_REF_NAME}"
+          fi
+          if [ -z "$RAW" ]; then
+            echo "::error::Indica 'version' (p.ej. v4.0.0) o dispara el workflow desde un tag."
+            exit 1
+          fi
+          V="${RAW#v}"
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Versión inválida '$RAW' (esperado vX.Y.Z)."
+            exit 1
+          fi
+          NAME="$INPUT_RELEASE_NAME"
+          if [ -n "$NAME" ]; then
+            TITLE="Cianova Launcher v$V — $NAME"
+          else
+            TITLE="Cianova Launcher v$V"
+          fi
+          echo "VERSION=v$V" >> "$GITHUB_ENV"
+          echo "RELEASE_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_TITLE=$TITLE" >> "$GITHUB_ENV"
+          echo "Version resuelta: v$V (release: $TITLE)"
+
+      # ── Update version.json ──
+      # Dual-write durante la transición:
+      #   (a) launcher gh-pages  → compatibilidad con builds antiguos que
+      #       aún leen https://cianovalauncher.org/version.json
+      #   (b) CianovaTeam/flatpak-app (nuevo repositorio dedicado) → build
+      #       nuevos (UPDATE_CHECK_URL ya apunta allí). Token desde el
+      #       secret FLATPAK_APP_TOKEN.
+      - name: Update version.json on gh-pages
+        if: env.DRY_RUN != 'true'
+        uses: actions/github-script@v8
+        env:
+          VERSION: ${{ env.VERSION }}
+          IS_HOTFIX: ${{ github.event.inputs.is_hotfix || 'false' }}
+          HOTFIX_REASON: ${{ github.event.inputs.hotfix_reason }}
+          HOTFIX_FORCE: ${{ github.event.inputs.hotfix_force || 'false' }}
+          FLATPAK_APP_TOKEN: ${{ secrets.FLATPAK_APP_TOKEN }}
+        with:
+          script: |
+            const version = process.env.VERSION.replace(/^v/, '');
+            const isHotfix = process.env.IS_HOTFIX === 'true';
+            const reason = (process.env.HOTFIX_REASON || '').trim();
+            const force = process.env.HOTFIX_FORCE === 'true';
+
+            if (isHotfix && !reason) {
+              core.setFailed('hotfix_reason es obligatorio cuando is_hotfix=true');
+              return;
+            }
+
+            let existing = { latest_version: '', prerelease: false };
+            let sha;
+            try {
+              const res = await github.rest.repos.getContent({ owner: context.repo.owner, repo: context.repo.repo, path: 'version.json', ref: 'gh-pages' });
+              sha = res.data.sha;
+              existing = JSON.parse(Buffer.from(res.data.content, 'base64').toString('utf-8'));
+            } catch (e) {
+              core.info('version.json no encontrado en gh-pages, se creará.');
+            }
+
+            const newData = {
+              latest_version: version,
+              prerelease: false,
+            };
+
+            if (isHotfix) {
+              const crypto = require('crypto');
+              const id = 'hf-' + crypto.createHash('sha1')
+                .update(version + '|' + reason).digest('hex').slice(0, 12);
+              newData.hotfix = {
+                id: id,
+                title: reason.slice(0, 80),
+                body: reason,
+                force: force,
+              };
+            } else {
+              delete existing.hotfix;
+            }
+
+            const content = Buffer.from(JSON.stringify(newData, null, 2) + '\n').toString('base64');
+
+            // (a) gh-pages del launcher — compatibilidad con builds antiguos
+            await github.rest.repos.createOrUpdateFileContents({
+              owner: context.repo.owner, repo: context.repo.repo,
+              path: 'version.json',
+              message: `Update version.json to ${version}${isHotfix ? ' (hotfix)' : ''}`,
+              content, branch: 'gh-pages', sha,
+            });
+            core.info('version.json actualizado en gh-pages');
+
+            // (b) CianovaTeam/flatpak-app — repositorio dedicado
+            if (process.env.FLATPAK_APP_TOKEN) {
+              let faSha;
+              try {
+                const eq = await octokit.request('GET /repos/{owner}/{repo}/contents/{path}', {
+                  owner: 'CianovaTeam', repo: 'flatpak-app', path: 'version.json', ref: 'main',
+                  headers: { authorization: `token ${process.env.FLATPAK_APP_TOKEN}` },
+                });
+                faSha = eq.data.sha;
+              } catch (e) {
+                core.info('version.json no encontrado en flatpak-app, se creará.');
+              }
+              await octokit.request('PUT /repos/{owner}/{repo}/contents/{path}', {
+                owner: 'CianovaTeam', repo: 'flatpak-app', path: 'version.json',
+                message: `Update version.json to ${version}${isHotfix ? ' (hotfix)' : ''}`,
+                content, branch: 'main', sha: faSha,
+                headers: { authorization: `token ${process.env.FLATPAK_APP_TOKEN}` },
+              });
+              core.info('version.json actualizado en CianovaTeam/flatpak-app');
+            } else {
+              core.warning('FLATPAK_APP_TOKEN no definido: version.json solo actualizado en gh-pages');
+            }
+

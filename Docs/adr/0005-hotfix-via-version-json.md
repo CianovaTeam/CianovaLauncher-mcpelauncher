@@ -32,6 +32,13 @@ Publicar en `version.json` (gh-pages) un campo opcional:
 - Contras: complejidad de verificación en Python; la descarga de binarios/updates ya pasa por HTTPS a GitHub infraestructuras propias. Se revisará si algún día se sirve el feed de servidores propios. 
 
 ## Consecuencias
-- `UPDATE_CHECK_URL` y `UPDATE_CHECK_INTERVAL=86400` viven en `constants.py`.
+- `UPDATE_CHECK_URL` y `UPDATE_CHECK_INTERVAL` viven en `constants.py`.
 - El checkpoint del aviso no es persistente: si la config incluye `last_hotfix_shown`, se respeta para no spamear (ver `update_checker.py` — el `id` campaña dedup).
 - Procedimiento de release documentado en `Docs/CONTRIBUTING.md` (sección Release y hotfix).
+
+### Actualización 2026-11-19
+- `UPDATE_CHECK_INTERVAL` baja a **6 h** y `main_window` repite la comprobación cada 30 min mientras la app está abierta (el intervalo real sigue siendo 6 h).
+- El aviso es accionable: *Actualizar* abre `UPDATE_PAGE_URL` (`https://cianovalauncher.org/`). Un hotfix `force` solo ofrece ese botón (no se puede ignorar).
+- El `id` ignorado se persiste en `CONFIG_KEY_UPDATE_IGNORE_HOTFIX` (`update_ignore_hotfix_id`), no en `last_hotfix_shown`.
+- `version.json` se escribe en el job `publish`, que depende de `release` y `appimage` (ADR-0008 para el versionado por tag).
+- Un hotfix de la misma versión se lanza con `workflow_dispatch` (`version` = tag ya publicado + `is_hotfix=true`), no empujando el tag otra vez.
