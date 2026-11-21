@@ -998,3 +998,23 @@ UI_TOOL_BTN_FOLDER = "Abrir Carpeta"
 UI_TOOL_TITLE_HW = "Analizar Hardware"
 UI_TOOL_DESC_HW = "Analiza tu equipo para asegurar un mejor rendimiento."
 UI_TOOL_BTN_HW = "Analizar Hardware"
+
+# --- News feed ---
+UI_NEWS_HEADER = "NOVEDADES"
+UI_NEWS_DIALOG_TITLE = "Noticias"
+UI_NEWS_SETTINGS_TITLE = "Noticias"
+UI_NEWS_SETTINGS_SUBTITLE = "Elige qué noticias aparecen en el carrusel de inicio."
+UI_NEWS_FILTER_LABEL = "Mostrar noticias"
+UI_NEWS_FILTERS = {
+    "none": "Sin noticias",
+    "minecraft": "Solo Minecraft",
+    "cianova": "Solo Cianova",
+    "both": "Ambos",
+}
+UI_NEWS_TYPE_MINECRAFT = "MINECRAFT"
+UI_NEWS_TYPE_CIANOVA = "CIANOVA"
+UI_NEWS_EMPTY = "No hay noticias por ahora."
+UI_NEWS_LOADING = "Cargando noticia…"
+UI_NEWS_READ_MORE = "Leer en la fuente"
+UI_NEWS_CLOSE = "Cerrar"
+UI_NEWS_COUNT = "{count} noticias"

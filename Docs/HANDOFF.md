@@ -13,8 +13,8 @@
 | Versión estable | 3.2 (`mainqt6`) |
 | Versión en curso | **4.0.0 `[Sin publicar]`** en `feature/logs-tab` |
 | HEAD al cierre | `feature/logs-tab` (rama local, **sin push**) — versionado por tag incluido |
-| Working tree | Limpio (tests 295 en verde) |
-| Su principal feature de la rama | Logs tab rediseñada (chunks + combo + indicadores), overhaul UI/i18n/perf (sep), hotfix system, dominio `cianovalauncher.org` (CianovaTeam) |
+| Working tree | Limpio (tests **341** en verde) |
+| Su principal feature de la rama | Logs tab rediseñada (chunks + combo + indicadores), overhaul UI/i18n/perf (sep), hotfix system, dominio `cianovalauncher.org` (CianovaTeam), **carrusel de noticias real** (`cianova-news`, ADR-0009) |
 | Pendiente antes de release | Ver checklist de cierre en la sección 6 |
 
 ## 2. Documentación (fuente de verdad)
@@ -26,7 +26,7 @@
 | [`USAGE.md`](USAGE.md) | ✅ Actualizada (run.sh, args, tests, dialogs) |
 | [`API_REFERENCE.md`](API_REFERENCE.md) | ✅ Actualizada (complementos: install_ops, worker, ui_utils, values, dialogs) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | ✅ Convenio ADR + checklist release/hotfix |
-| [`adr/`](adr/README.md) | ✅ 8 ADRs (0001–0008) instaurando el convenio de decisiones |
+| [`adr/`](adr/README.md) | ✅ 9 ADRs (0001–0009) instaurando el convenio de decisiones |
 | `MANUAL DE USO.md` | ✅ Cabecera a 3.2/4.0.0 — contenido usuario aún con la Logs tab sin detallar |
 | `Docs/AGENTS.md` | ✅ Navegación extendida (Logs, hotfix, dialogs) |
 
@@ -68,48 +68,36 @@
     (por definir)
 ```
 
-### PLAN (borrador, sin implementar): repositorio de noticias para el carrusel
+### ✅ IMPLEMENTADO (2026-11-21): repositorio de noticias para el carrusel
 
-Estado: **solo plan** (2026-11-01). Reemplazar los items hardcodeados de
-`NewsCarouselCard._get_items()` (play_tab.py) por un feed remoto gestionado
-en su propio repositorio.
+Ver **ADR-0009**. El plan original (feed plano `news.json` + banners) evolucionó a
+un repositorio estático con índice + documentos Markdown.
 
-Repositorio nuevo (p.ej. `CianovaTeam/launcher-news`, branch `main` servido
-vía GitHub Pages o raw):
+**Repositorio `CianovaTeam/cianova-news`** (público, Pages + espejo jsDelivr):
 ```
-launcher-news/
-├── news.json                  ← feed (último primeiro, límite ~10 items)
-└── banners/<id>.png|.jpg      ← imágenes referenciadas por URL absoluta
-```
-Schema de cada item:
-```json
-{
-  "id": "spring-to-life",
-  "title": "texto corto (título)",
-  "desc": "texto largo breve (descripción, ~2 líneas)",
-  "image": "https://.../banners/spring.jpg",   // opcional; si falta → placeholder
-  "link": "https://..."                        // opcional (clic banner/título)
-}
-```
-Workflows del repo del feed:
-- `publish.yml`: workflow_dispatch o push a `news.json`/banners → valida schema
-  (título corto, imagen 16:5 aprox., tamaño < X MB) y despliega a Pages
-- opcional: "borrador" branch → PR review antes de publicar
-
-Consumo en el launcher:
-- `play_tab.NewsCarouselCard` fetch con `QNetworkAccessManager` (no bloquear UI);
-  fallback offline → items hardcodeados actuales (compatibilidad)
-- URL base del feed en `constants.py` (similar a `UPDATE_CHECK_URL`)
-- sin caché agresiva; respetar `UPDATE_CHECK_INTERVAL`-style throttle
-
-Criterios de aceptación (cuando se implemente):
-- carrusel muestra noticias del feed, con título/desc/imagen por item y dots N
-- sin red: muestra fallback local sin crash
-- feed invalido/retardo → no bloquea el arranque del launcher
+cianova-news/
+├── news.json                 ← índice (schema 1, items con title/summary por idioma)
+├── news/<id>.md              ← cuerpo completo con front matter JSON
+├── scripts/                  ← scrape_minecraft.py, add_cianova_news.py, sync_releases.py, build_index.py
+├── .github/workflows/        ← scrape.yml, add-news.yml, sync-releases.yml, validate.yml
+└── .nojekyll                 ← sirve los .md en crudo
 ```
 
-> **Nota:** el bloque PLAN se elimina cuando este desarrollo entre en ejecución
-> (se moverá a su propia sección activa).
+**Contenido sembrado:** 8 noticias Bedrock (26.60 → 1.21.130) + `cianova-v4.0.0`.
+Fuente Minecraft: `launchercontent.mojang.com/v2/bedrockPatchNotes.json` (cuerpo) +
+intro de `es.minecraft.wiki` (CC BY-NC-SA 3.0, con atribución).
+
+**En el launcher:**
+- `src/core/news_service.py` (Qt-free) + `news_workers.py` (QThreads).
+- `src/utils/remote_json.py` extraído y reutilizado (Pages → jsDelivr → caché).
+- `src/gui/news_feed_dialog.py` (lista + detalle Markdown).
+- `NewsCarouselCard` data-driven con imágenes async, badge, dots y clic al feed.
+- Filtro en Ajustes → General (`news_filter`: none|minecraft|cianova|both; default both).
+- Caché `~/.cache/mcpelauncher/news/`; refresco del índice cada 6 h; nunca bloquea el arranque.
+- i18n en los 7 idiomas; tests `test_news_service.py`, `test_news_carousel.py`, `test_settings_news.py`.
+
+**Verificado:** Pages `news.json` y `news/*.md` → HTTP 200; jsDelivr OK; smoke offscreen
+del launcher OK; suite 341 tests en verde.
 
 ## 6. Checklist de cierre post-desarrollo
 

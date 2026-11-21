@@ -10,6 +10,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ### 🎨 Añadido
 - **Pestaña Logs Rediseñada**: Sistema de lectura incremental de logs por *chunks* en vivo que elimina parpadeos y congelamientos de interfaz. Incluye selector por marcas de tiempo e indicadores de sesión activa (punto verde) e históricas (punto gris).
 - **Sistema de Hotfixes Críticos**: Notificación en tiempo real para re-publicaciones y parches urgentes sin cambio de versión base, soportando avisos obligatorios (`force: true`) u opcionales con persistencia de descartados.
+- **Carrusel de noticias real**: la tarjeta *NOVEDADES* del PlayTab se alimenta del repositorio `CianovaTeam/cianova-news` (Minecraft Bedrock + Cianova) con imágenes, resumen breve y lector tipo feed con el documento completo. Incluye caché local (índice, documentos e imágenes), filtro en Ajustes → General (`Sin noticias` / `Solo Minecraft` / `Solo Cianova` / `Ambos`, por defecto ambos) y atribución a Minecraft Wiki (CC BY-NC-SA 3.0). Ver ADR-0009.
 - **Infraestructura CianovaTeam**: Migración de servicios, endpoints y recursos remotos al dominio oficial `cianovalauncher.org` y organización GitHub `CianovaTeam`.
 - **Soporte AppImage**: Pipeline de CI/CD para la generación automática de paquetes ejecutables portátiles para Linux con empaquetado de librerías nativas (`libzip.so.5`).
 

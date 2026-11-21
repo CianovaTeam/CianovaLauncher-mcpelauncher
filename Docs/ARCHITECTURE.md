@@ -392,6 +392,47 @@ El workflow de Release recibe inputs `is_hotfix`, `hotfix_reason`, `hotfix_force
 > (repositorio dedicado `CianovaTeam/flatpak-app`, ADR-0007); durante la transición también se
 > actualiza el espejo `https://cianovalauncher.org/version.json` para builds antiguos.
 
+### Feed de noticias (`cianova-news`, ADR-0009)
+
+El carrusel `NOVEDADES` del PlayTab se alimenta de un repositorio estático independiente:
+
+```
+CianovaTeam/cianova-news
+├── news.json                 índice (máx. 50; el launcher filtra y limita)
+├── news/<id>.md              documento completo con front matter JSON
+├── scripts/                  scraper de Mojang + importadores de Cianova
+└── .github/workflows/        scrape diario, add manual, sync de releases, validate
+```
+
+Flujo en el launcher:
+
+```
+main_window._check_news()  (arranque +4.5 s, luego poll cada 30 min; fetch real cada 6 h)
+   └─ NewsIndexWorker(QThread)
+        └─ NewsService.fetch_index()
+             ├─ GitHub Pages  https://cianovateam.github.io/cianova-news/news.json
+             ├─ jsDelivr      cdn.jsdelivr.net/gh/CianovaTeam/cianova-news@main/news.json
+             └─ caché         ~/.cache/mcpelauncher/news/index.json
+   └─ loaded → play_tab.card_right_top.refresh_from_service()
+        ├─ NewsService.get_items(filter, lang, limit)
+        ├─ imágenes: NewsImageWorker → images/<sha1>.<ext> (solo https + hosts permitidos)
+        └─ clic → NewsFeedDialog
+             └─ NewsDocWorker → docs/<id>.md (máx. 10, LRU) → QTextBrowser.setMarkdown()
+```
+
+- **Filtro** (`news_filter`): `none` | `minecraft` | `cianova` | `both` (default). Se
+  cambia en Ajustes → General y refresca el carrusel sin red.
+- **i18n**: el índice trae `title`/`summary` por idioma (`es`/`en`); el launcher usa
+  el idioma activo y cae a `es` y luego `en`.
+- **Seguridad**: `doc` debe empezar por `news/`, sin `..`; las imágenes solo se
+  descargan por `https` desde `launchercontent.mojang.com`, `raw.githubusercontent.com`,
+  `cdn.jsdelivr.net`, `cianovalauncher.org` o `cianovateam.github.io`, con límite de 2 MB.
+- **Sin red**: primero se pinta la caché; si no existe, se muestran cuatro textos
+  locales de bienvenida. El arranque nunca espera a la red.
+- **Atribución**: los resúmenes de Minecraft usan solo el intro de
+  [Minecraft Wiki](https://es.minecraft.wiki/) (CC BY-NC-SA 3.0) con enlace y crédito
+  en cada documento; las imágenes se enlazan desde el CDN de Mojang.
+
 ---
 
 ## 13. Packaging y distribución

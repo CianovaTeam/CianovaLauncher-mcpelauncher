@@ -64,6 +64,11 @@ CianovaLauncher es el front-end GUI del ecosistema **mcpelauncher-manifest** (mo
 → Publish: inputs `is_hotfix`, `hotfix_reason`, `hotfix_force` del workflow `release.yml`  
 → ADR-0004 en [`adr/`](adr/)
 
+### "¿Cómo funciona el carrusel de noticias?"
+→ `src/gui/tabs/play_tab.py::NewsCarouselCard` (data-driven) + `src/gui/news_feed_dialog.py`
+→ `src/core/news_service.py` (índice/filtros/caché) + `src/core/news_workers.py` (QThreads)
+→ Contenido en el repo `CianovaTeam/cianova-news` (ADR-0009); filtro `news_filter` en Ajustes
+
 ### "¿Cómo pido archivos al usuario (APK, carpeta)?"
 → `src/utils/dialogs.py` (`ask_open_filename_native`, `ask_directory_native`, ...)  
 → zenity nativo con fallback `QFileDialog`

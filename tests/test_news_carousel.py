@@ -1,0 +1,119 @@
+"""Carousel behaviour with a stubbed app (offscreen Qt)."""
+import json
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import pytest
+from PySide6.QtWidgets import QApplication
+
+from src import constants as c
+from src.core.news_service import NewsService
+from src.gui.tabs.play_tab import NewsCarouselCard
+
+
+@pytest.fixture(scope="session")
+def qapp():
+    app = QApplication.instance()
+    if app is None:
+        app = QApplication(["-platform", "offscreen"])
+    return app
+
+
+class StubApp:
+    def __init__(self, cache_dir, filter_value="both"):
+        self.config = {
+            c.CONFIG_KEY_NEWS_FILTER: filter_value,
+            c.CONFIG_KEY_LANGUAGE: "es",
+        }
+        self.is_dark_mode = True
+        self.current_accent_color = "#2f6fed"
+        self.news_service = NewsService(str(cache_dir))
+
+    def refresh_news(self, fetch_if_needed=False):
+        pass
+
+
+def _index_payload():
+    return {
+        "schema": 1,
+        "items": [
+            {
+                "id": "cianova-v4.0.0",
+                "type": "cianova",
+                "title": {"es": "Cianova 4.0"},
+                "summary": {"es": "Rediseño."},
+                "doc": "news/cianova-v4.0.0.md",
+                "published": "2026-11-19",
+            },
+            {
+                "id": "bedrock-26.60",
+                "type": "minecraft",
+                "title": {"es": "Bedrock 26.60"},
+                "summary": {"es": "Cuevas de hielo."},
+                "doc": "news/bedrock-26.60.md",
+                "published": "2026-10-27",
+            },
+        ],
+    }
+
+
+@pytest.fixture
+def cache_dir(tmp_path):
+    cache = tmp_path / "news"
+    cache.mkdir()
+    (cache / "index.json").write_text(json.dumps(_index_payload()), encoding="utf-8")
+    return cache
+
+
+def test_carousel_loads_cached_items(qapp, cache_dir):
+    app = StubApp(cache_dir)
+    card = NewsCarouselCard(app=app)
+    card.refresh_from_service()
+
+    assert card.isHidden() is False
+    assert len(card._items) == 2
+    assert card.lbl_title.text() == "Cianova 4.0"
+    assert card.lbl_badge.text().startswith("CIANOVA")
+    assert card.dots_container.isHidden() is False
+
+
+def test_carousel_changes_page_and_badge(qapp, cache_dir):
+    app = StubApp(cache_dir)
+    card = NewsCarouselCard(app=app)
+    card.refresh_from_service()
+
+    card.set_page(1)
+    assert card.lbl_title.text() == "Bedrock 26.60"
+    assert card.lbl_badge.text().startswith("MINECRAFT")
+
+
+def test_carousel_hides_when_filter_is_none(qapp, cache_dir):
+    app = StubApp(cache_dir, filter_value="none")
+    card = NewsCarouselCard(app=app)
+    card.refresh_from_service()
+    assert card.isHidden() is True
+    assert card._items == []
+
+
+def test_carousel_uses_local_fallback_without_cache(qapp, tmp_path):
+    app = StubApp(tmp_path / "empty")
+    card = NewsCarouselCard(app=app)
+    card.refresh_from_service()
+
+    assert card.isHidden() is False
+    assert len(card._items) == 4
+    assert all(page["item"] is None for page in card._items)
+    # Fallback pages have nothing to open.
+    card.open_feed()
+
+
+def test_carousel_hides_when_cache_is_empty(qapp, tmp_path):
+    cache = tmp_path / "news"
+    cache.mkdir()
+    (cache / "index.json").write_text(json.dumps({"schema": 1, "items": []}), encoding="utf-8")
+
+    app = StubApp(cache)
+    card = NewsCarouselCard(app=app)
+    card.refresh_from_service()
+    assert card.isHidden() is True

@@ -86,6 +86,8 @@ CianovaLauncher-mcpelauncher/
 | `hardware.py` | CPU flags (`/proc/cpuinfo`), OpenGL ES version (`glxinfo`), rango de compatibilidad |
 | `discord_rpc.py` | `DiscordRPC` — thread separado, `pypresence`, idle/playing states |
 | `update_checker.py` | `UpdateChecker(QNetworkAccessManager)` — async, soporta `hotfix` con `id`/`force` |
+| `news_service.py` | Feed de noticias (`cianova-news`): índice, filtros, caché de docs/imágenes (Qt-free) |
+| `news_workers.py` | `NewsIndexWorker`, `NewsDocWorker`, `NewsImageWorker` — red de noticias fuera del hilo UI |
 | `language_manager.py` | Carga JSON, registra `c.t = lambda key, **kw: _translate(...)` |
 | `ui_utils.py` | `FlowLayout` (wrap responsive), `ResponsiveGridLayout`, `CreeperWatermarkWidget`, `clear_layout` |
 | `ui_strings.py` | Fallback de strings como constantes Python (cuando no hay JSON cargado) |
@@ -110,6 +112,7 @@ CianovaLauncher-mcpelauncher/
 | `compatible_versions_dialog.py` | Tabla de versiones MC y requisitos de hardware |
 | `dependencies_dialog.py` | Verificador de paquetes del sistema por PKG manager |
 | `changelog_dialog.py` | Visor Markdown del changelog |
+| `news_feed_dialog.py` | Feed de noticias: lista + detalle Markdown, workers de doc/imagen |
 | `custom_dialogs.py` | `showinfo/showerror/showwarning/askyesno` — reemplazo QSS-styled de `QMessageBox` |
 | `progress_dialog.py` | Diálogo de progreso simple para workers |
 | `skin_pack_tool.py` | Herramienta de importación/exportación de skin packs |
@@ -140,6 +143,7 @@ CianovaLauncher-mcpelauncher/
 | `safe_archive.py` | `safe_extractall`, `UnsafeArchiveError` — protección Zip Slip / path traversal |
 | `voxel_icons.py` | Iconos vectoriales dibujados con `QPainter` al color de acento del tema activo |
 | `dialogs.py` | Selectores nativos de archivo/carpeta: zenity con fallback a `QFileDialog` (`ask_open_filename_native`, `ask_save_filename_native`, `ask_directory_native`, `ask_open_filenames_native`); usado por tabs y diálogos de versiones/migración/skins |
+| `remote_json.py` | `fetch_remote_json_with_cache` — fetch con reintentos, espejos (jsDelivr) y caché local; usado por manifiestos, warnings e índice de noticias |
 
 ---
 

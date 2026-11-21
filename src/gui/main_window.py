@@ -28,6 +28,8 @@ from src.gui.game_config_dialog import GameConfigDialog
 from src.core import app_logic
 from src.core.discord_rpc import DiscordRPC
 from src.core.update_checker import UpdateChecker, should_notify_hotfix
+from src.core.news_service import NewsService, FILTER_NONE
+from src.core.news_workers import NewsIndexWorker
 from src.gui.tabs.play_tab import PlayTab
 from src.gui.tabs.tools_tab import ToolsTab
 from src.gui.tabs.settings_tab import SettingsTab
@@ -894,6 +896,9 @@ class CianovaLauncherApp(QMainWindow):
 
         self.config_manager = ConfigManager(config_path, old_config_file=old_config_path)
         self.config = self.config_manager.config
+
+        # News feed (cached index; network is fetched asynchronously later)
+        self.news_service = NewsService()
 
         # Lang
         lang = self.config.get(c.CONFIG_KEY_LANGUAGE, "en")
@@ -2276,6 +2281,14 @@ class CianovaLauncherApp(QMainWindow):
                 w = getattr(installer, attr, None)
                 if w and isinstance(w, QThread) and w.isRunning():
                     workers.append(w)
+
+        # News: index fetch + carousel image downloads.
+        news_worker = getattr(self, "_news_worker", None)
+        if news_worker and isinstance(news_worker, QThread) and news_worker.isRunning():
+            workers.append(news_worker)
+        news_card = getattr(getattr(self, "play_tab", None), "card_right_top", None)
+        if news_card is not None and hasattr(news_card, "stop_workers"):
+            news_card.stop_workers()
         for w in workers:
             try:
                 w.requestInterruption()
@@ -2323,6 +2336,15 @@ class CianovaLauncherApp(QMainWindow):
             self._update_poll_timer.timeout.connect(self._check_remote_update)
             self._update_poll_timer.start()
 
+        # News: first fetch after the update check, then poll every 30 min
+        # (the 6 h interval is enforced inside _check_news).
+        QTimer.singleShot(4500, self._check_news)
+        if not getattr(self, "_news_poll_timer", None):
+            self._news_poll_timer = QTimer(self)
+            self._news_poll_timer.setInterval(30 * 60 * 1000)
+            self._news_poll_timer.timeout.connect(self._check_news)
+            self._news_poll_timer.start()
+
     def _check_remote_update(self):
         """Fetch version.json from GitHub Pages and notify if a newer version exists."""
         last_check = self.config.get(c.CONFIG_KEY_UPDATE_LAST_CHECK, 0)
@@ -2360,6 +2382,52 @@ class CianovaLauncherApp(QMainWindow):
     def _open_update_page(self):
         """Open the official download page (used by the update/hotfix dialogs)."""
         QDesktopServices.openUrl(QUrl(c.UPDATE_PAGE_URL))
+
+    # ── News feed ──────────────────────────────────────────────────────────
+
+    def refresh_news(self, fetch_if_needed: bool = False):
+        """Re-filter the cached news and refresh the PlayTab carousel."""
+        card = getattr(getattr(self, "play_tab", None), "card_right_top", None)
+        if card is not None:
+            card.refresh_from_service()
+        if fetch_if_needed and not self.news_service.has_cached_index():
+            self._check_news(force=True)
+
+    def _check_news(self, force: bool = False):
+        """Fetch the news index at most once per NEWS_CHECK_INTERVAL."""
+        filter_value = self.config.get(c.CONFIG_KEY_NEWS_FILTER, "both")
+        if filter_value == FILTER_NONE:
+            return
+
+        now = int(time.time())
+        last_check = self.config.get(c.CONFIG_KEY_NEWS_LAST_CHECK, 0)
+        if not force and now - last_check < c.NEWS_CHECK_INTERVAL:
+            return
+
+        worker = getattr(self, "_news_worker", None)
+        if worker is not None and worker.isRunning():
+            return
+
+        lang = self.config.get(c.CONFIG_KEY_LANGUAGE, "en")
+        self._news_worker = NewsIndexWorker(
+            self.news_service,
+            filter_value=filter_value,
+            lang=lang,
+            limit=c.NEWS_FEED_ITEMS,
+            parent=self,
+        )
+        self._news_worker.loaded.connect(self._on_news_loaded)
+        self._news_worker.failed.connect(self._on_news_failed)
+        self._news_worker.start()
+        self.config_manager.set(c.CONFIG_KEY_NEWS_LAST_CHECK, now)
+
+    def _on_news_loaded(self, items):
+        logger.info(f"Noticias actualizadas: {len(items)} elementos")
+        self.refresh_news()
+
+    def _on_news_failed(self, error):
+        logger.warning(f"No se pudo actualizar el feed de noticias: {error}")
+        self.refresh_news()
 
     def _handle_hotfix(self, hotfix):
         """Show the hotfix dialog unless its id was already acknowledged/ignored."""

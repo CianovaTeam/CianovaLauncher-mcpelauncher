@@ -195,6 +195,35 @@ UPDATE_CHECK_INTERVAL = 6 * 3600
 UPDATE_PAGE_URL = "https://cianovalauncher.org/"
 VERSION_WARNINGS_URL = "https://raw.githubusercontent.com/PlaGaPlusDev/mcpelauncher-versiondb/master/version-warnings.json"
 
+# ── News feed (repo: CianovaTeam/cianova-news) ──
+NEWS_INDEX_URL = "https://cianovateam.github.io/cianova-news/news.json"
+NEWS_INDEX_MIRROR = "https://cdn.jsdelivr.net/gh/CianovaTeam/cianova-news@main/news.json"
+# Base de los documentos Markdown (el índice apunta a "news/<id>.md").
+NEWS_DOC_BASE = "https://cianovateam.github.io/cianova-news/"
+NEWS_DOC_MIRROR_BASE = "https://cdn.jsdelivr.net/gh/CianovaTeam/cianova-news@main/"
+# Mismo ritmo que el update checker: el índice pesa pocos KB.
+NEWS_CHECK_INTERVAL = 6 * 3600
+# El carrusel muestra como máximo 6; el feed lista hasta 30.
+NEWS_CAROUSEL_ITEMS = 6
+NEWS_FEED_ITEMS = 30
+# Caché: solo lo reciente. Docs e imágenes se podan por LRU/tamaño.
+NEWS_CACHE_DIR = os.path.join(HOME_DIR, ".cache", "mcpelauncher", "news")
+NEWS_MAX_DOCS = 10
+NEWS_MAX_IMAGE_BYTES = 2 * 1024 * 1024
+NEWS_MAX_DOC_BYTES = 512 * 1024
+NEWS_MAX_CACHE_BYTES = 10 * 1024 * 1024
+NEWS_IMAGE_TIMEOUT = 12
+NEWS_DOC_TIMEOUT = 8
+# Solo se descargan imágenes de estos hosts (https obligatorio).
+NEWS_ALLOWED_IMAGE_HOSTS = (
+    "launchercontent.mojang.com",
+    "raw.githubusercontent.com",
+    "cdn.jsdelivr.net",
+    "cianovalauncher.org",
+    "cianovateam.github.io",
+)
+
+
 
 # ═══════════════════════════════════════════
 #  Re-export from sub-modules

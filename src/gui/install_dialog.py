@@ -518,70 +518,10 @@ class SessionCheckWorker(QThread):
         self.done.emit(bool(result))
 
 
-def _fetch_remote_json_with_cache(url: str, cache_filename: str, timeout: int = 6, max_retries: int = 2):
-    """
-    Fetches JSON from remote URL with resilient retries, mirror fallback (e.g. jsDelivr CDN),
-    custom headers, and automatic fallback to local disk cache on network failures.
-    """
-    cache_dir = os.path.join(c.HOME_DIR, ".cache", "mcpelauncher", "manifests")
-    cache_path = os.path.join(cache_dir, cache_filename)
-
-    headers = {
-        "User-Agent": f"CianovaLauncher/{c.VERSION_LAUNCHER} (X11; Linux; +https://github.com/PlaGaPlusDev/CianovaLauncher-mcpelauncher)",
-        "Accept": "application/json, text/plain, */*",
-        "Connection": "close"
-    }
-
-    # Generate mirror fallback URL if using raw.githubusercontent.com
-    urls_to_try = [url]
-    if "raw.githubusercontent.com/PlaGaPlusDev/mcpelauncher-versiondb/master/" in url:
-        mirror_url = url.replace(
-            "raw.githubusercontent.com/PlaGaPlusDev/mcpelauncher-versiondb/master/",
-            "cdn.jsdelivr.net/gh/PlaGaPlusDev/mcpelauncher-versiondb@master/"
-        )
-        urls_to_try.append(mirror_url)
-
-    last_error = None
-    for target_url in urls_to_try:
-        for attempt in range(1, max_retries + 1):
-            try:
-                req = urllib.request.Request(target_url, headers=headers)
-                ctx = ssl.create_default_context()
-                with urllib.request.urlopen(req, timeout=timeout, context=ctx) as response:
-                    if response.status == 200:
-                        raw_content = response.read().decode("utf-8")
-                        data = json.loads(raw_content)
-                        try:
-                            os.makedirs(cache_dir, exist_ok=True)
-                            with open(cache_path, "w", encoding="utf-8") as f:
-                                f.write(raw_content)
-                        except Exception as cache_err:
-                            logger.warning(f"Failed writing cache to {cache_path}: {cache_err}")
-                        return data
-                    else:
-                        raise urllib.error.HTTPError(target_url, response.status, f"HTTP {response.status}", response.headers, None)
-            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as e:
-                last_error = e
-                if isinstance(e, urllib.error.HTTPError) and e.code == 404:
-                    break
-                if attempt < max_retries:
-                    time.sleep(0.4 * attempt)
-            except Exception as e:
-                last_error = e
-                break
-
-    if os.path.isfile(cache_path):
-        try:
-            with open(cache_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            logger.info(f"Loaded cached manifest '{cache_filename}' due to network issue: {last_error}")
-            return data
-        except Exception as read_err:
-            logger.warning(f"Could not load fallback cache '{cache_path}': {read_err}")
-
-    if last_error:
-        raise last_error
-    raise RuntimeError(f"Failed to fetch {url}")
+# Shared implementation (retries + jsDelivr mirror + disk cache fallback).
+from src.utils.remote_json import (  # noqa: E402
+    fetch_remote_json_with_cache as _fetch_remote_json_with_cache,
+)
 
 
 class VersionFetcher(QThread):

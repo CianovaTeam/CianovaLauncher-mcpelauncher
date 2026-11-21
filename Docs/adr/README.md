@@ -47,3 +47,4 @@ Cómo afecta esto al desarrollo posterior y los trade-offs aceptados.
 | [0006](0006-dialogos-nativos-zenity.md) | Diálogos nativos zenity con fallback QFileDialog | Accepted |
 | [0007](0007-repositorio-flatpak-dedicado.md) | Repositorio Flatpak dedicado `CianovaTeam/flatpak-app` | Accepted |
 | [0008](0008-versionado-por-tag.md) | Versionado por tag con `build_info` estampado en build | Accepted |
+| [0009](0009-carrusel-noticias.md) | Noticias como repositorio estático (`cianova-news`) | Accepted |

@@ -26,6 +26,10 @@ CONFIG_KEY_LANGUAGE = "language"
 # ── Version list style ──
 CONFIG_KEY_VERSION_LIST_STYLE = "version_list_style"
 
+# ── News feed ──
+CONFIG_KEY_NEWS_FILTER = "news_filter"
+CONFIG_KEY_NEWS_LAST_CHECK = "news_last_check"
+
 # ── Tools layout ──
 CONFIG_KEY_TOOLS_LAYOUT = "tools_layout"
 

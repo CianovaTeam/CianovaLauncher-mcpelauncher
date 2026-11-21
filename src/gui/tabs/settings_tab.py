@@ -2468,6 +2468,7 @@ class SettingsTab(QWidget):
             "setup_language_section",
             "setup_launch_action_section",
             "setup_profiles_section",
+            "setup_news_section",
             "setup_discord_section",
             "setup_restore_defaults_section",
         ],
@@ -4147,6 +4148,51 @@ class SettingsTab(QWidget):
         self.scroll_layout.addWidget(self.card_discord)
         self._add_spacer()
 
+    def setup_news_section(self):
+        """Card to choose which news types appear in the PlayTab carousel."""
+        mode = self.app.config.get(c.CONFIG_KEY_APPEARANCE, "Dark")
+        is_dark = mode == "Dark"
+        text_color = "#ffffff" if is_dark else "#0f172a"
+
+        self.card_news = SettingsSectionCard(
+            title=c.t("UI_NEWS_SETTINGS_TITLE"),
+            subtitle=c.t("UI_NEWS_SETTINGS_SUBTITLE"),
+            parent=self,
+            is_dark=is_dark,
+            app=self.app,
+        )
+        self._groups["UI_NEWS_SETTINGS_TITLE"] = self.card_news
+
+        row = QHBoxLayout()
+        self.lbl_news_filter = QLabel(c.t("UI_NEWS_FILTER_LABEL"))
+        self.lbl_news_filter.setFixedWidth(150)
+        self.lbl_news_filter.setStyleSheet(
+            f"font-weight: bold; font-size: 12.5px; color: {text_color}; background: transparent;"
+        )
+        row.addWidget(self.lbl_news_filter)
+
+        self.combo_news_filter = QComboBox()
+        for key, label in c.t("UI_NEWS_FILTERS").items():
+            self.combo_news_filter.addItem(label, key)
+        current = self.app.config.get(c.CONFIG_KEY_NEWS_FILTER, "both")
+        index = self.combo_news_filter.findData(current)
+        if index >= 0:
+            self.combo_news_filter.setCurrentIndex(index)
+        self.combo_news_filter.setFixedWidth(190)
+        self.combo_news_filter.currentTextChanged.connect(self.on_news_filter_changed)
+        row.addWidget(self.combo_news_filter)
+        row.addStretch()
+        self.card_news.main_layout.addLayout(row)
+
+        self.scroll_layout.addWidget(self.card_news)
+        self._add_spacer()
+
+    def on_news_filter_changed(self):
+        value = self.combo_news_filter.currentData() or "both"
+        self.app.config_manager.set(c.CONFIG_KEY_NEWS_FILTER, value)
+        if hasattr(self.app, "refresh_news"):
+            self.app.refresh_news(fetch_if_needed=True)
+
     def setup_restore_defaults_section(self):
         # ── Card 6: Restaurar Valores por Defecto ──
         reset_icon_path = resource_path("assets/media/backup_box_icon.svg")
@@ -4222,6 +4268,22 @@ class SettingsTab(QWidget):
             self.lbl_discord_toggle.setText(c.t("UI_DISCORD_RPC_CHECKBOX"))
         if hasattr(self, "lbl_discord_cid"):
             self.lbl_discord_cid.setText(c.t("UI_DISCORD_RPC_CLIENT_ID_LABEL"))
+        if hasattr(self, "card_news") and self.card_news:
+            self.card_news.setTitle(c.t("UI_NEWS_SETTINGS_TITLE"))
+            if self.card_news.lbl_subtitle:
+                self.card_news.lbl_subtitle.setText(c.t("UI_NEWS_SETTINGS_SUBTITLE"))
+        if hasattr(self, "lbl_news_filter"):
+            self.lbl_news_filter.setText(c.t("UI_NEWS_FILTER_LABEL"))
+        if hasattr(self, "combo_news_filter"):
+            current_news_filter = self.combo_news_filter.currentData() or "both"
+            self.combo_news_filter.blockSignals(True)
+            self.combo_news_filter.clear()
+            for key, label in c.t("UI_NEWS_FILTERS").items():
+                self.combo_news_filter.addItem(label, key)
+            news_index = self.combo_news_filter.findData(current_news_filter)
+            if news_index >= 0:
+                self.combo_news_filter.setCurrentIndex(news_index)
+            self.combo_news_filter.blockSignals(False)
         if hasattr(self, "card_restore") and self.card_restore:
             self.card_restore.setTitle(c.t("UI_BUTTON_RESTORE_DEFAULTS"))
 

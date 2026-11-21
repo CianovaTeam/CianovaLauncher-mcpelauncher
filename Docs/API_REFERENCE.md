@@ -289,6 +289,86 @@ El `hotfix` dict tiene estructura:
 
 ---
 
+## `src/core/news_service.py`
+
+Servicio Qt-free para el feed de noticias (`CianovaTeam/cianova-news`, ADR-0009).
+
+```python
+@dataclass(frozen=True)
+class NewsItem:
+    id: str; type: str; title: str; summary: str
+    published: str; image: str; doc: str; url: str
+    version: str; source: str; has_doc: bool
+
+def normalize_filter(value) -> str                 # none|minecraft|cianova|both
+def filter_allows(filter_value: str, news_type: str) -> bool
+def localized(value, lang="es") -> str             # lang → es → en
+def safe_doc_path(doc: str) -> str                 # "news/<id>.md" → "<id>.md" | ""
+def is_allowed_image(url: str) -> bool             # https + hosts de NEWS_ALLOWED_IMAGE_HOSTS
+def parse_news_index(payload, lang="es", filter_value="both",
+                     today=None, limit=None) -> list[NewsItem]
+def strip_front_matter(text: str) -> str
+def strip_markdown_images(text: str) -> str
+```
+
+### `NewsService`
+
+```python
+NewsService(cache_dir: str | None = None)   # default: ~/.cache/mcpelauncher/news
+```
+
+| Método | Descripción |
+|---|---|
+| `load_raw_index()` | JSON cacheado o `None` |
+| `has_cached_index()` | ¿Existe `index.json`? |
+| `get_items(filter_value, lang, limit)` | Filtra/ordena/localiza desde caché (sin red) |
+| `fetch_index(timeout=8)` | Descarga el índice (Pages → jsDelivr → caché) |
+| `doc_cache_path(item)` / `load_doc(item)` | Ruta y cuerpo Markdown cacheado |
+| `fetch_doc(item)` | Descarga y cachea el `.md` (máx. `NEWS_MAX_DOC_BYTES`) |
+| `image_cache_path(url)` / `has_image(url)` | Ruta determinista `sha1(url).ext` |
+| `fetch_image(url)` | Descarga y cachea (máx. `NEWS_MAX_IMAGE_BYTES`) |
+| `prune_docs()` / `prune_images()` | LRU de documentos / tope de 10 MB |
+
+## `src/core/news_workers.py`
+
+Workers Qt que mantienen la red fuera del hilo de UI:
+
+```python
+class NewsIndexWorker(QThread):
+    loaded = Signal(list)   # list[NewsItem]
+    failed = Signal(str)
+    def __init__(self, service, filter_value="both", lang="es",
+                 limit=c.NEWS_FEED_ITEMS, parent=None)
+
+class NewsDocWorker(QThread):
+    loaded = Signal(str)    # Markdown
+    failed = Signal(str)
+
+class NewsImageWorker(QThread):
+    image_ready = Signal(str, str)  # url, ruta local ("" si falla)
+```
+
+## `src/gui/news_feed_dialog.py`
+
+`NewsFeedDialog(parent, service, items, lang="es")` — diálogo 920×640 con lista
+izquierda (miniatura + título + fecha) y detalle derecho (imagen, título, meta,
+`QTextBrowser.setMarkdown`). Botones “Leer en la fuente” y “Cerrar”; detiene los
+workers en `done()`/`closeEvent()`.
+
+## `src/utils/remote_json.py`
+
+```python
+fetch_remote_json_with_cache(url, cache_filename, timeout=6, max_retries=2,
+                             cache_dir=None, mirrors=(), headers=None)
+build_url_list(url, mirrors=()) -> list[str]
+```
+
+Reintentos, fallback a espejos (jsDelivr) y lectura de la caché local si la red
+falla. Lo usan los manifiestos de versiones, `version-warnings.json` y el índice
+de noticias.
+
+---
+
 ## `src/core/language_manager.py`
 
 ```python
