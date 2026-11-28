@@ -4,7 +4,7 @@ import math
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                              QComboBox, QScrollArea, QCheckBox, QPushButton, QFrame,
                              QStackedWidget, QGraphicsOpacityEffect, QSizePolicy)
-from PySide6.QtCore import (Qt, QRectF, Property, QPropertyAnimation, QEasingCurve,
+from PySide6.QtCore import (Qt, QRectF, QPointF, Property, QPropertyAnimation, QEasingCurve,
                             QTimer, QSize, QRect, QPoint, QParallelAnimationGroup, QUrl, Signal)
 from PySide6.QtGui import (QPainter, QColor, QFont, QPen, QConicalGradient, QIcon, QPixmap,
                            QMovie, QImage, QLinearGradient, QDesktopServices, QPainterPath)
@@ -681,14 +681,14 @@ _SIDEBAR_ICON_ONLY_WIDTH = 200  # below this the buttons render icons only
 
 
 class SidebarToggleButton(QPushButton):
-    """Small hamburger button that collapses/expands the Play sidebar."""
+    """Small chevron button that collapses/expands the Play sidebar."""
 
     def __init__(self, app=None, parent=None):
         super().__init__(parent)
         self.app = app
         self._collapsed = False
         self._is_hovered = False
-        self.setFixedSize(32, 32)
+        self.setFixedSize(28, 28)
         self.setCursor(Qt.PointingHandCursor)
         self.setStyleSheet("background: transparent; border: none;")
 
@@ -720,15 +720,22 @@ class SidebarToggleButton(QPushButton):
             painter.setPen(Qt.NoPen)
             painter.drawRoundedRect(QRectF(0, 0, w, h), h / 2.0, h / 2.0)
 
-        bar_w = 16.0
-        bar_h = 2.4
-        bar_x = (w - bar_w) / 2.0
-        bar_color = QColor(accent if self._is_hovered else ("#ffffff" if is_dark else "#1c1e22"))
-        painter.setBrush(bar_color)
-        painter.setPen(Qt.NoPen)
-        for offset_y in (-5.5, 0.0, 5.5):
-            bar_y = (h - bar_h) / 2.0 + offset_y
-            painter.drawRoundedRect(QRectF(bar_x, bar_y, bar_w, bar_h), bar_h / 2.0, bar_h / 2.0)
+        # Chevron: points left to collapse, right to expand.
+        arm = 5.0
+        cx, cy = w / 2.0, h / 2.0
+        direction = -1.0 if self._collapsed else 1.0
+        color = QColor(accent if self._is_hovered else ("#ffffff" if is_dark else "#1c1e22"))
+        pen = QPen(color, 2.0, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+        painter.setPen(pen)
+        painter.setBrush(Qt.NoBrush)
+        painter.drawLine(
+            QPointF(cx + direction * arm / 2.0, cy - arm),
+            QPointF(cx - direction * arm / 2.0, cy),
+        )
+        painter.drawLine(
+            QPointF(cx - direction * arm / 2.0, cy),
+            QPointF(cx + direction * arm / 2.0, cy + arm),
+        )
         painter.end()
 
 
@@ -1674,7 +1681,6 @@ class PlayTab(QWidget):
         self.btn_sidebar_toggle.clicked.connect(self.toggle_sidebar)
         self.sidebar_toggle_row.addStretch(1)
         self.sidebar_toggle_row.addWidget(self.btn_sidebar_toggle)
-        self.sidebar_toggle_row.addStretch(1)
         self.panel_left_layout.addLayout(self.sidebar_toggle_row)
 
         # Dual Compact Capsule Card: Game Mode (top) | Divider | Status (bottom)
