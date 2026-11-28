@@ -5,7 +5,8 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                              QComboBox, QScrollArea, QCheckBox, QPushButton, QFrame,
                              QStackedWidget, QGraphicsOpacityEffect, QSizePolicy)
 from PySide6.QtCore import (Qt, QRectF, QPointF, Property, QPropertyAnimation, QEasingCurve,
-                            QTimer, QSize, QRect, QPoint, QParallelAnimationGroup, QUrl, Signal)
+                            QTimer, QSize, QRect, QPoint, QParallelAnimationGroup, QUrl, Signal,
+                            QEvent)
 from PySide6.QtGui import (QPainter, QColor, QFont, QPen, QConicalGradient, QIcon, QPixmap,
                            QMovie, QImage, QLinearGradient, QDesktopServices, QPainterPath)
 from src import constants as c
@@ -1679,6 +1680,8 @@ class PlayTab(QWidget):
         self.btn_sidebar_toggle = SidebarToggleButton(app=self.app, parent=self.panel_left)
         self.btn_sidebar_toggle.setToolTip(c.t("UI_TOOLTIP_COLLAPSE_SIDEBAR"))
         self.btn_sidebar_toggle.clicked.connect(self.toggle_sidebar)
+        self.panel_left.installEventFilter(self)
+        self.btn_sidebar_toggle.installEventFilter(self)
         self.sidebar_toggle_row.addStretch(1)
         self.sidebar_toggle_row.addWidget(self.btn_sidebar_toggle)
         self.panel_left_layout.addLayout(self.sidebar_toggle_row)
@@ -2652,6 +2655,8 @@ class PlayTab(QWidget):
             self._sidebar_anim.setEndValue(target)
             self._sidebar_anim.start()
 
+        self._update_sidebar_toggle_visibility()
+
         if persist:
             try:
                 self.app.config_manager.set(c.CONFIG_KEY_PLAY_SIDEBAR_COLLAPSED, collapsed)
@@ -2664,6 +2669,24 @@ class PlayTab(QWidget):
     def _on_sidebar_anim_finished(self):
         if not self._sidebar_collapsed:
             self._set_sidebar_secondary_visible(True)
+        self._update_sidebar_toggle_visibility()
+
+    def eventFilter(self, obj, event):
+        if obj in (getattr(self, "panel_left", None), getattr(self, "btn_sidebar_toggle", None)):
+            if event.type() in (QEvent.Enter, QEvent.Leave):
+                self._update_sidebar_toggle_visibility()
+        return super().eventFilter(obj, event)
+
+    def _update_sidebar_toggle_visibility(self):
+        """Expanded: always visible. Collapsed: only while hovering the rail."""
+        button = getattr(self, "btn_sidebar_toggle", None)
+        if button is None:
+            return
+        if not self._sidebar_collapsed:
+            button.show()
+            return
+        hovered = self.panel_left.underMouse() or button.underMouse()
+        button.setVisible(hovered)
 
     def _set_sidebar_secondary_visible(self, visible):
         for widget in (
