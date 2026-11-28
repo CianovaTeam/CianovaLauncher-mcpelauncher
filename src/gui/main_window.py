@@ -36,7 +36,7 @@ from src.gui.tabs.settings_tab import SettingsTab
 from src.gui.tabs.about_tab import AboutTab
 from src.gui.tabs.logs_tab import LogsTab
 from src.utils.logger import logger
-from src.utils.versions import version_tuple
+from src.utils.versions import is_dev_build, version_tuple
 
 class HamburgerNavMenu(QWidget):
     """Floating popup drawer menu showing navigation tabs when header is in compact/narrow mode."""
@@ -2347,6 +2347,12 @@ class CianovaLauncherApp(QMainWindow):
 
     def _check_remote_update(self):
         """Fetch version.json from GitHub Pages and notify if a newer version exists."""
+        if is_dev_build(c.VERSION_LAUNCHER):
+            # A local/dev build (0.0.0-dev) sorts below every release, so the
+            # remote check would always report an update. Skip it entirely.
+            logger.debug("Build de desarrollo: se omite la comprobación remota de actualizaciones.")
+            return
+
         last_check = self.config.get(c.CONFIG_KEY_UPDATE_LAST_CHECK, 0)
         ignored = self.config.get(c.CONFIG_KEY_UPDATE_IGNORE, "")
         now = int(time.time())

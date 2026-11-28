@@ -5,7 +5,8 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QColor, QPixmap
+from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from src import constants as c
 from src.core.news_service import NewsService
@@ -117,3 +118,110 @@ def test_carousel_hides_when_cache_is_empty(qapp, tmp_path):
     card = NewsCarouselCard(app=app)
     card.refresh_from_service()
     assert card.isHidden() is True
+
+
+LONG_PAGES = [
+    {
+        "title": "Short",
+        "desc": "One line.",
+        "image": "",
+        "type": "minecraft",
+        "published": "2026-01-01",
+        "item": None,
+    },
+    {
+        "title": "A much longer title that wraps over two lines and keeps going",
+        "desc": (
+            "A longer description that should wrap over multiple lines and therefore "
+            "change the height of the card when it is displayed in the carousel. " * 2
+        ),
+        "image": "",
+        "type": "cianova",
+        "published": "2026-02-02",
+        "item": None,
+    },
+    {
+        "title": "Mid",
+        "desc": "Two lines maybe, let us see what happens with this text.",
+        "image": "",
+        "type": "minecraft",
+        "published": "2026-03-03",
+        "item": None,
+    },
+]
+
+
+def _hosted_card(qapp, cache_dir):
+    card = NewsCarouselCard(app=StubApp(cache_dir))
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.addWidget(card)
+    layout.addStretch(1)
+    host.resize(360, 700)
+    host.show()
+    qapp.processEvents()
+    return card, host
+
+
+def test_carousel_height_stays_fixed_across_pages(qapp, cache_dir):
+    card, host = _hosted_card(qapp, cache_dir)
+    card.set_items(LONG_PAGES)
+    for _ in range(6):
+        qapp.processEvents()
+
+    heights = []
+    text_heights = []
+    for index in range(len(LONG_PAGES)):
+        card.set_page(index)
+        for _ in range(4):
+            qapp.processEvents()
+        heights.append(card.height())
+        text_heights.append((card.lbl_title.height(), card.lbl_desc.height()))
+
+    assert len(set(heights)) == 1
+    assert len(set(text_heights)) == 1
+    assert card.frame_image.height() <= card.frame_image.maximumHeight()
+    host.close()
+
+
+def test_carousel_pixmap_does_not_change_its_size(qapp, cache_dir):
+    card, host = _hosted_card(qapp, cache_dir)
+    card.set_items(LONG_PAGES)
+    for _ in range(6):
+        qapp.processEvents()
+    before = (card.height(), card.sizeHint().height())
+
+    pixmap = QPixmap(900, 400)
+    pixmap.fill(QColor("#335577"))
+    card.lbl_image.setPixmap(pixmap)
+    for _ in range(4):
+        qapp.processEvents()
+
+    assert (card.height(), card.sizeHint().height()) == before
+    host.close()
+
+
+def test_carousel_truncates_long_text_and_keeps_it_in_the_tooltip(qapp, cache_dir):
+    card, host = _hosted_card(qapp, cache_dir)
+    card.set_items(
+        [
+            {
+                "title": "T" * 200,
+                "desc": "descripcion " * 60,
+                "image": "",
+                "type": "cianova",
+                "published": "2026-04-04",
+                "item": None,
+            }
+        ]
+    )
+    for _ in range(4):
+        qapp.processEvents()
+
+    assert card.lbl_title.text().endswith("…")
+    assert card.lbl_desc.text().endswith("…")
+    assert len(card.lbl_title.text()) <= 73
+    assert card.lbl_title.toolTip()
+    assert card.lbl_desc.toolTip()
+    host.close()

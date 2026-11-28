@@ -138,6 +138,25 @@ class _ClickableLabel(QLabel):
         super().mouseReleaseEvent(event)
 
 
+_NEWS_BANNER_MIN_HEIGHT = 110
+_NEWS_BANNER_MAX_HEIGHT = 150
+_NEWS_TITLE_LINES = 2
+_NEWS_DESC_LINES = 3
+_NEWS_TITLE_MAX_CHARS = 72
+_NEWS_DESC_MAX_CHARS = 150
+
+
+def _truncate_text(text, limit):
+    """Collapse whitespace and cut on a word boundary with an ellipsis."""
+    value = " ".join(str(text or "").split())
+    if len(value) <= limit:
+        return value
+    cut = value[:limit].rstrip()
+    if " " in cut:
+        cut = cut.rsplit(" ", 1)[0]
+    return cut + "…"
+
+
 class NewsCarouselCard(QFrame):
     """
     Data-driven news carousel for the PlayTab right column.
@@ -155,6 +174,7 @@ class NewsCarouselCard(QFrame):
         self._current_index = 0
         self._items = []
         self._current_image_path = ""
+        self._painted_key = None
         self._image_worker = None
         self._prefetch_worker = None
 
@@ -180,13 +200,16 @@ class NewsCarouselCard(QFrame):
         # 2. Image banner
         self.frame_image = _ClickableFrame()
         self.frame_image.setObjectName("NewsImagePlaceholder")
-        self.frame_image.setMinimumHeight(105)
+        self.frame_image.setMinimumHeight(_NEWS_BANNER_MIN_HEIGHT)
+        self.frame_image.setMaximumHeight(_NEWS_BANNER_MAX_HEIGHT)
         self.frame_image.setCursor(Qt.PointingHandCursor)
         self.frame_image.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         image_layout = QVBoxLayout(self.frame_image)
         image_layout.setContentsMargins(0, 0, 0, 0)
         self.lbl_image = QLabel()
         self.lbl_image.setAlignment(Qt.AlignCenter)
+        self.lbl_image.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+        self.lbl_image.setMinimumSize(0, 0)
         self.lbl_image.setStyleSheet("background: transparent; border: none;")
         image_layout.addWidget(self.lbl_image)
         self.frame_image.clicked.connect(self.open_feed)
@@ -196,6 +219,7 @@ class NewsCarouselCard(QFrame):
         self.lbl_title = _ClickableLabel("")
         self.lbl_title.setObjectName("NewsItemTitle")
         self.lbl_title.setWordWrap(True)
+        self.lbl_title.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         self.lbl_title.setCursor(Qt.PointingHandCursor)
         self.lbl_title.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         self.lbl_title.clicked.connect(self.open_feed)
@@ -205,6 +229,7 @@ class NewsCarouselCard(QFrame):
         self.lbl_desc = _ClickableLabel("")
         self.lbl_desc.setObjectName("NewsItemDesc")
         self.lbl_desc.setWordWrap(True)
+        self.lbl_desc.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         self.lbl_desc.setCursor(Qt.PointingHandCursor)
         self.lbl_desc.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         self.lbl_desc.clicked.connect(self.open_feed)
@@ -335,8 +360,12 @@ class NewsCarouselCard(QFrame):
             return
         self._current_index = index
         page = self._items[index]
-        self.lbl_title.setText(page["title"])
-        self.lbl_desc.setText(page["desc"])
+        title = _truncate_text(page["title"], _NEWS_TITLE_MAX_CHARS)
+        desc = _truncate_text(page["desc"], _NEWS_DESC_MAX_CHARS)
+        self.lbl_title.setText(title)
+        self.lbl_desc.setText(desc)
+        self.lbl_title.setToolTip(page["title"] if title != page["title"] else "")
+        self.lbl_desc.setToolTip(page["desc"] if desc != page["desc"] else "")
         self._update_badge(page.get("type", ""), page.get("published", ""))
         self._update_dots_style()
         self._load_page_image(page)
@@ -362,6 +391,7 @@ class NewsCarouselCard(QFrame):
 
     def _load_page_image(self, page):
         self._current_image_path = ""
+        self._painted_key = None
         self.lbl_image.setPixmap(QPixmap())
         url = page.get("image") or ""
         if not url:
@@ -393,18 +423,22 @@ class NewsCarouselCard(QFrame):
         if pixmap.isNull():
             return
         self._current_image_path = path
+        self._painted_key = None
         self._paint_current_image()
 
     def _paint_current_image(self):
         if not self._current_image_path:
             return
-        pixmap = QPixmap(self._current_image_path)
-        if pixmap.isNull():
-            return
         target = self.lbl_image.size()
         width = max(1, target.width())
         height = max(1, target.height())
         if width < 20 or height < 20:
+            return
+        key = (self._current_image_path, width, height)
+        if key == self._painted_key:
+            return
+        pixmap = QPixmap(self._current_image_path)
+        if pixmap.isNull():
             return
         scaled = pixmap.scaled(
             width, height, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation
@@ -412,6 +446,7 @@ class NewsCarouselCard(QFrame):
         x = max(0, (scaled.width() - width) // 2)
         y = max(0, (scaled.height() - height) // 2)
         self.lbl_image.setPixmap(scaled.copy(x, y, width, height))
+        self._painted_key = key
 
     def _prefetch_next(self):
         if len(self._items) < 2:
@@ -467,6 +502,8 @@ class NewsCarouselCard(QFrame):
 
     def showEvent(self, event):
         super().showEvent(event)
+        self._lock_text_heights()
+        self._paint_current_image()
         if len(self._items) > 1:
             self._timer.start(7000)
 
@@ -541,9 +578,19 @@ class NewsCarouselCard(QFrame):
         self.lbl_desc.setStyleSheet(
             f"font-size: 11.5px; color: {'#94a3b8' if is_dark else '#64748b'}; background: transparent; border: none;"
         )
+        self._lock_text_heights()
         self._update_dots_style()
         if self._items:
             self._style_badge(self._items[self._current_index].get("type", ""))
+
+    def _lock_text_heights(self):
+        """Reserve a fixed number of text lines so paging never resizes the card."""
+        for label, lines in (
+            (self.lbl_title, _NEWS_TITLE_LINES),
+            (self.lbl_desc, _NEWS_DESC_LINES),
+        ):
+            label.ensurePolished()
+            label.setFixedHeight(label.fontMetrics().lineSpacing() * lines + 2)
 
     def retranslate_ui(self):
         self.lbl_header.setText(c.t("UI_NEWS_HEADER") if hasattr(c, "t") else "NEWS")
