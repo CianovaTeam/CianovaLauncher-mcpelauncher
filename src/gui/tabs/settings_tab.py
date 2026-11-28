@@ -42,6 +42,21 @@ _SVG_APPEARANCE = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
 </svg>"""
 
 
+# UI scale presets, applied as QT_SCALE_FACTOR before QApplication starts.
+# Values below 1.0 let users compensate for a high-DPI desktop that already
+# scales the whole session (e.g. 125% OS scaling with a 1.0 launcher factor).
+UI_SCALE_OPTIONS = [
+    ("0.75 (75%)", "0.75"),
+    ("0.8 (80%)", "0.8"),
+    ("0.9 (90%)", "0.9"),
+    ("1.0 (100%)", "1.0"),
+    ("1.25 (125%)", "1.25"),
+    ("1.5 (150%)", "1.5"),
+    ("1.75 (175%)", "1.75"),
+    ("2.0 (200%)", "2.0"),
+]
+
+
 class LiquidGlassMenuItem(QPushButton):
     """
     Pill navigation item adhering to the liquid glass menu specification:
@@ -2894,19 +2909,15 @@ class SettingsTab(QWidget):
         self._groups["UI_LABEL_UI_SCALE"] = self.card_scale
 
         self.combo_scale = SleekComboBox(parent=self, app=self.app)
-        scale_options = [
-            ("1.0 (100%)", "1.0"),
-            ("1.25 (125%)", "1.25"),
-            ("1.5 (150%)", "1.5"),
-            ("1.75 (175%)", "1.75"),
-            ("2.0 (200%)", "2.0")
-        ]
-        for label, val in scale_options:
+        for label, val in UI_SCALE_OPTIONS:
             self.combo_scale.addItem(label, val)
         curr_scale = str(self.app.config.get(c.CONFIG_KEY_UI_SCALE, "1.0"))
         idx_s = self.combo_scale.findData(curr_scale)
-        if idx_s >= 0:
-            self.combo_scale.setCurrentIndex(idx_s)
+        if idx_s < 0:
+            # Keep an unknown/custom factor visible instead of silently showing 1.0.
+            self.combo_scale.addItem(f"{curr_scale} (custom)", curr_scale)
+            idx_s = self.combo_scale.count() - 1
+        self.combo_scale.setCurrentIndex(idx_s)
         self.combo_scale.currentTextChanged.connect(self.on_scale_change)
         self.card_scale.ctrl_layout.addWidget(self.combo_scale)
         self.scroll_layout.addWidget(self.card_scale)

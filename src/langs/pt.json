@@ -929,6 +929,8 @@
     "UI_TOOLTIP_CLEAR_STICKER": "Limpar conteúdo da figurinha",
     "UI_TOOLTIP_DISCORD": "Discord da Comunidade",
     "UI_TOOLTIP_EDIT_MODE": "Modo de edição e organização de versões",
+    "UI_TOOLTIP_COLLAPSE_SIDEBAR": "Recolher barra lateral",
+    "UI_TOOLTIP_EXPAND_SIDEBAR": "Expandir barra lateral",
     "UI_TOOLTIP_GITHUB": "Repositório GitHub",
     "UI_TOOLTIP_TOGGLE_RIGHT": "Mostrar / Ocultar Novidades e Acessos Rápidos",
     "UI_TOOLTIP_WEB": "Site Oficial",

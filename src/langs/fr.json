@@ -929,6 +929,8 @@
     "UI_TOOLTIP_CLEAR_STICKER": "Effacer le contenu de l'autocollant",
     "UI_TOOLTIP_DISCORD": "Discord de la Communauté",
     "UI_TOOLTIP_EDIT_MODE": "Mode d'édition et d'organisation des versions",
+    "UI_TOOLTIP_COLLAPSE_SIDEBAR": "Réduire la barre latérale",
+    "UI_TOOLTIP_EXPAND_SIDEBAR": "Développer la barre latérale",
     "UI_TOOLTIP_GITHUB": "Dépôt GitHub",
     "UI_TOOLTIP_TOGGLE_RIGHT": "Afficher / Masquer Nouveautés et Accès Rapides",
     "UI_TOOLTIP_WEB": "Site Web Officiel",

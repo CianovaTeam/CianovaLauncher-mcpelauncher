@@ -929,6 +929,8 @@
     "UI_TOOLTIP_CLEAR_STICKER": "Cancella contenuto adesivo",
     "UI_TOOLTIP_DISCORD": "Discord della Community",
     "UI_TOOLTIP_EDIT_MODE": "Modalità di modifica e organizzazione delle versioni",
+    "UI_TOOLTIP_COLLAPSE_SIDEBAR": "Comprimi barra laterale",
+    "UI_TOOLTIP_EXPAND_SIDEBAR": "Espandi barra laterale",
     "UI_TOOLTIP_GITHUB": "Repository GitHub",
     "UI_TOOLTIP_TOGGLE_RIGHT": "Mostra / Nascondi Novità e Accessi Rapidi",
     "UI_TOOLTIP_WEB": "Sito Web Ufficiale",

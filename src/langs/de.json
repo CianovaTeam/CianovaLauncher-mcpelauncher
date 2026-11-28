@@ -929,6 +929,8 @@
     "UI_TOOLTIP_CLEAR_STICKER": "Sticker-Inhalt löschen",
     "UI_TOOLTIP_DISCORD": "Community-Discord",
     "UI_TOOLTIP_EDIT_MODE": "Bearbeitungs- und Versionsorganisationsmodus",
+    "UI_TOOLTIP_COLLAPSE_SIDEBAR": "Seitenleiste einklappen",
+    "UI_TOOLTIP_EXPAND_SIDEBAR": "Seitenleiste ausklappen",
     "UI_TOOLTIP_GITHUB": "GitHub-Repository",
     "UI_TOOLTIP_TOGGLE_RIGHT": "Neuigkeiten und Schnellzugriffe ein-/ausblenden",
     "UI_TOOLTIP_WEB": "Offizielle Website",

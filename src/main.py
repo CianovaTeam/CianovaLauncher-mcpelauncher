@@ -30,6 +30,10 @@ if __name__ == "__main__":
                 ui_scale = str(conf.get("ui_scale", "1.0"))
     except Exception: pass
 
+    # Fractional factors (0.75, 1.25…) must not be rounded to the nearest
+    # integer, or small DPI tweaks become jumps between 100% and 200%.
+    os.environ.setdefault("QT_SCALE_FACTOR_ROUNDING_POLICY", "PassThrough")
+
     if ui_scale != "1.0":
         os.environ["QT_SCALE_FACTOR"] = ui_scale
         os.environ["QT_AUTO_SCREEN_SCALE_FACTOR"] = "0" # Disable auto when manual is set

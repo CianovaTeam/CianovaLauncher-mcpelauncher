@@ -929,6 +929,8 @@
     "UI_TOOLTIP_CLEAR_STICKER": "Clear sticker content",
     "UI_TOOLTIP_DISCORD": "Community Discord",
     "UI_TOOLTIP_EDIT_MODE": "Edit and version organization mode",
+    "UI_TOOLTIP_COLLAPSE_SIDEBAR": "Collapse sidebar",
+    "UI_TOOLTIP_EXPAND_SIDEBAR": "Expand sidebar",
     "UI_TOOLTIP_GITHUB": "GitHub Repository",
     "UI_TOOLTIP_TOGGLE_RIGHT": "Show / Hide News and Quick Access",
     "UI_TOOLTIP_WEB": "Official Website",

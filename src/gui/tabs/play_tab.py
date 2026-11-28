@@ -674,6 +674,64 @@ class VerticalAnimatedStackedWidget(QStackedWidget):
         anim_fade.finished.connect(_cleanup)
         anim_fade.start()
 
+
+_SIDEBAR_EXPANDED_WIDTH = 280
+_SIDEBAR_COLLAPSED_WIDTH = 72
+_SIDEBAR_ICON_ONLY_WIDTH = 200  # below this the buttons render icons only
+
+
+class SidebarToggleButton(QPushButton):
+    """Small hamburger button that collapses/expands the Play sidebar."""
+
+    def __init__(self, app=None, parent=None):
+        super().__init__(parent)
+        self.app = app
+        self._collapsed = False
+        self._is_hovered = False
+        self.setFixedSize(32, 32)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setStyleSheet("background: transparent; border: none;")
+
+    def set_collapsed(self, collapsed):
+        self._collapsed = bool(collapsed)
+        self.update()
+
+    def enterEvent(self, event):
+        self._is_hovered = True
+        self.update()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self._is_hovered = False
+        self.update()
+        super().leaveEvent(event)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        accent = getattr(self.app, "current_accent_color", "#1f6aa5") if self.app else "#1f6aa5"
+        is_dark = getattr(self.app, "is_dark_mode", True) if self.app else True
+
+        w = float(self.width())
+        h = float(self.height())
+        if self._is_hovered:
+            painter.setBrush(QColor(255, 255, 255, 30) if is_dark else QColor(0, 0, 0, 20))
+            painter.setPen(Qt.NoPen)
+            painter.drawRoundedRect(QRectF(0, 0, w, h), h / 2.0, h / 2.0)
+
+        bar_w = 16.0
+        bar_h = 2.4
+        bar_x = (w - bar_w) / 2.0
+        bar_color = QColor(accent if self._is_hovered else ("#ffffff" if is_dark else "#1c1e22"))
+        painter.setBrush(bar_color)
+        painter.setPen(Qt.NoPen)
+        for offset_y in (-5.5, 0.0, 5.5):
+            bar_y = (h - bar_h) / 2.0 + offset_y
+            painter.drawRoundedRect(QRectF(bar_x, bar_y, bar_w, bar_h), bar_h / 2.0, bar_h / 2.0)
+        painter.end()
+
+
 class SidebarNavButton(QPushButton):
     """
     Sidebar navigation item with clean muted styling, 8px rounded corners,
@@ -688,7 +746,8 @@ class SidebarNavButton(QPushButton):
         self._hover_opacity = 0.0
         self.setObjectName("SidebarNavButton")
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedSize(260, 40)
+        self.setFixedHeight(40)
+        self.setMinimumWidth(44)
         self.setStyleSheet("background: transparent; border: none;")
 
         if icon_name:
@@ -698,10 +757,12 @@ class SidebarNavButton(QPushButton):
 
         self._anim_hover = QPropertyAnimation(self, b"hoverOpacity", self)
         self._anim_hover.setDuration(120)
+        self.setToolTip(text)
 
     def setText(self, text: str):
         self._text = text
         super().setText(text)
+        self.setToolTip(text)
         self.update()
 
     @Property(float)
@@ -761,7 +822,8 @@ class SidebarNavButton(QPushButton):
         painter.setFont(font)
 
         icon_size = 18
-        icon_x = 16
+        icon_only = w < _SIDEBAR_ICON_ONLY_WIDTH
+        icon_x = int((w - icon_size) / 2.0) if icon_only else 16
         icon_y = int((h - icon_size) / 2.0)
         if not self._icon.isNull():
             icon_rect = QRect(icon_x, icon_y, icon_size, icon_size)
@@ -777,9 +839,10 @@ class SidebarNavButton(QPushButton):
                 painter.drawPixmap(icon_rect, tinted)
             else:
                 self._icon.paint(painter, icon_rect)
-            text_rect = QRect(icon_x + icon_size + 12, 0, int(w - (icon_x + icon_size + 12)), int(h))
-            painter.drawText(text_rect, Qt.AlignVCenter | Qt.AlignLeft, self._text)
-        else:
+            if not icon_only:
+                text_rect = QRect(icon_x + icon_size + 12, 0, int(w - (icon_x + icon_size + 12)), int(h))
+                painter.drawText(text_rect, Qt.AlignVCenter | Qt.AlignLeft, self._text)
+        elif not icon_only:
             painter.drawText(QRect(16, 0, int(w - 16), int(h)), Qt.AlignVCenter | Qt.AlignLeft, self._text)
 
         painter.end()
@@ -793,7 +856,7 @@ class SidebarNavGroup(QWidget):
     def __init__(self, app=None, parent=None):
         super().__init__(parent)
         self.app = app
-        self.setFixedWidth(260)
+        self.setFixedWidth(_SIDEBAR_EXPANDED_WIDTH - 20)
         self.group_layout = QVBoxLayout(self)
         self.group_layout.setContentsMargins(0, 0, 0, 0)
         self.group_layout.setSpacing(6)
@@ -819,6 +882,7 @@ class SidebarNavGroup(QWidget):
     def addButton(self, btn, callback=None):
         idx = len(self._buttons)
         self._buttons.append(btn)
+        btn.setFixedWidth(max(44, self.width()))
         self.group_layout.addWidget(btn)
         self.setFixedHeight(len(self._buttons) * 40 + max(0, len(self._buttons) - 1) * 6)
         if idx == 0:
@@ -830,6 +894,13 @@ class SidebarNavGroup(QWidget):
                 callback()
 
         btn.clicked.connect(on_click)
+
+    def setSidebarWidth(self, width):
+        """Resize the group and its buttons when the sidebar collapses/expands."""
+        width = max(44, int(width))
+        self.setFixedWidth(width)
+        for btn in self._buttons:
+            btn.setFixedWidth(width)
 
     def setCurrentIndex(self, idx):
         if idx < 0 or idx >= len(self._buttons):
@@ -1548,9 +1619,31 @@ class VersionContainerCard(QFrame):
 
 class PlayTab(QWidget):
     """Main play tab with version list, launch options, and the play button."""
+
+    def _get_sidebar_width(self):
+        return self._sidebar_width
+
+    def _set_sidebar_width(self, value):
+        self._sidebar_width = int(value)
+        if not hasattr(self, "panel_left"):
+            return
+        self.panel_left.setFixedWidth(self._sidebar_width)
+        if hasattr(self, "sidebar_nav_group"):
+            self.sidebar_nav_group.setSidebarWidth(self._sidebar_width - 20)
+        self.panel_left.update()
+
+    sidebarWidth = Property(int, _get_sidebar_width, _set_sidebar_width)
+
     def __init__(self, parent, app):
         super().__init__(parent)
         self.app = app
+
+        self._sidebar_width = _SIDEBAR_EXPANDED_WIDTH
+        self._sidebar_collapsed = False
+        self._sidebar_anim = QPropertyAnimation(self, b"sidebarWidth", self)
+        self._sidebar_anim.setDuration(200)
+        self._sidebar_anim.setEasingCurve(QEasingCurve.OutCubic)
+        self._sidebar_anim.finished.connect(self._on_sidebar_anim_finished)
 
         # Layout principal horizontal (Panel Izquierdo fijo + Stack de Contenido flexible)
         self.main_layout = QHBoxLayout(self)
@@ -1571,6 +1664,18 @@ class PlayTab(QWidget):
         self.panel_left_layout.setContentsMargins(10, 14, 10, 16)
         self.panel_left_layout.setSpacing(8)
         self.panel_left_layout.setAlignment(Qt.AlignTop)
+
+        # Sidebar header: hamburger toggle (collapses to an icon-only rail)
+        self.sidebar_toggle_row = QHBoxLayout()
+        self.sidebar_toggle_row.setContentsMargins(0, 0, 0, 0)
+        self.sidebar_toggle_row.setSpacing(0)
+        self.btn_sidebar_toggle = SidebarToggleButton(app=self.app, parent=self.panel_left)
+        self.btn_sidebar_toggle.setToolTip(c.t("UI_TOOLTIP_COLLAPSE_SIDEBAR"))
+        self.btn_sidebar_toggle.clicked.connect(self.toggle_sidebar)
+        self.sidebar_toggle_row.addStretch(1)
+        self.sidebar_toggle_row.addWidget(self.btn_sidebar_toggle)
+        self.sidebar_toggle_row.addStretch(1)
+        self.panel_left_layout.addLayout(self.sidebar_toggle_row)
 
         # Dual Compact Capsule Card: Game Mode (top) | Divider | Status (bottom)
         self.card_dual_status = QFrame()
@@ -1698,6 +1803,13 @@ class PlayTab(QWidget):
         row_social.addWidget(self.btn_github)
 
         self.panel_left_layout.addLayout(row_social)
+
+        # Restore the persisted collapsed state (no animation on first paint).
+        self.set_sidebar_collapsed(
+            bool(self.app.config.get(c.CONFIG_KEY_PLAY_SIDEBAR_COLLAPSED, False)),
+            animate=False,
+            persist=False,
+        )
 
         # ── Stacked Views for Main Content Area (Home vs Installation) ──
         self.content_stack = VerticalAnimatedStackedWidget(self)
@@ -2502,6 +2614,61 @@ class PlayTab(QWidget):
             self.lbl_game_status.setStyleSheet(f"font-size: 12px; font-weight: bold; color: {idle_color}; background: transparent; border: none;")
             self.lbl_game_status.setToolTip(raw_idle)
 
+    # Sidebar collapse ------------------------------------------------------
+
+    def toggle_sidebar(self):
+        """Collapse or expand the left navigation rail."""
+        self.set_sidebar_collapsed(not self._sidebar_collapsed)
+
+    def set_sidebar_collapsed(self, collapsed, animate=True, persist=True):
+        """Switch the sidebar between the full card and the icon-only rail."""
+        collapsed = bool(collapsed)
+        self._sidebar_collapsed = collapsed
+        target = _SIDEBAR_COLLAPSED_WIDTH if collapsed else _SIDEBAR_EXPANDED_WIDTH
+
+        if hasattr(self, "btn_sidebar_toggle"):
+            key = "UI_TOOLTIP_EXPAND_SIDEBAR" if collapsed else "UI_TOOLTIP_COLLAPSE_SIDEBAR"
+            self.btn_sidebar_toggle.setToolTip(c.t(key))
+            self.btn_sidebar_toggle.set_collapsed(collapsed)
+
+        # The status capsule and social links do not fit in the icon rail.
+        if collapsed:
+            self._set_sidebar_secondary_visible(False)
+        elif not animate or not self.isVisible():
+            self._set_sidebar_secondary_visible(True)
+
+        if not animate or not self.isVisible():
+            self._sidebar_anim.stop()
+            self.sidebarWidth = target
+        else:
+            self._sidebar_anim.stop()
+            self._sidebar_anim.setStartValue(self.sidebarWidth)
+            self._sidebar_anim.setEndValue(target)
+            self._sidebar_anim.start()
+
+        if persist:
+            try:
+                self.app.config_manager.set(c.CONFIG_KEY_PLAY_SIDEBAR_COLLAPSED, collapsed)
+            except (AttributeError, TypeError):
+                try:
+                    self.app.config[c.CONFIG_KEY_PLAY_SIDEBAR_COLLAPSED] = collapsed
+                except (AttributeError, TypeError):
+                    pass
+
+    def _on_sidebar_anim_finished(self):
+        if not self._sidebar_collapsed:
+            self._set_sidebar_secondary_visible(True)
+
+    def _set_sidebar_secondary_visible(self, visible):
+        for widget in (
+            getattr(self, "card_dual_status", None),
+            getattr(self, "btn_discord", None),
+            getattr(self, "btn_web", None),
+            getattr(self, "btn_github", None),
+        ):
+            if widget is not None:
+                widget.setVisible(bool(visible))
+
     def retranslate_ui(self):
         running = self.app._game_process is not None
         self.set_game_status(running)
@@ -2533,6 +2700,9 @@ class PlayTab(QWidget):
             self.btn_nav_packs.setText(c.t("UI_SIDEBAR_PACKS"))
             self.btn_nav_mods.setText(c.t("UI_SIDEBAR_MODS"))
             self.btn_nav_screenshots.setText(c.t("UI_SIDEBAR_SCREENSHOTS"))
+        if hasattr(self, "btn_sidebar_toggle"):
+            key = "UI_TOOLTIP_EXPAND_SIDEBAR" if self._sidebar_collapsed else "UI_TOOLTIP_COLLAPSE_SIDEBAR"
+            self.btn_sidebar_toggle.setToolTip(c.t(key))
         if hasattr(self, "btn_discord"):
             self.btn_discord.setToolTip(c.t("UI_TOOLTIP_DISCORD"))
             self.btn_web.setToolTip(c.t("UI_TOOLTIP_WEB"))

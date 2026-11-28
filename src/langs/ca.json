@@ -929,6 +929,8 @@
     "UI_TOOLTIP_CLEAR_STICKER": "Netejar contingut de l'adhesiu",
     "UI_TOOLTIP_DISCORD": "Discord de la Comunitat",
     "UI_TOOLTIP_EDIT_MODE": "Mode d'edició i organització de versions",
+    "UI_TOOLTIP_COLLAPSE_SIDEBAR": "Replega la barra lateral",
+    "UI_TOOLTIP_EXPAND_SIDEBAR": "Desplega la barra lateral",
     "UI_TOOLTIP_GITHUB": "Dipòsit GitHub",
     "UI_TOOLTIP_TOGGLE_RIGHT": "Mostra / Amaga Novetats i Accessos Ràpids",
     "UI_TOOLTIP_WEB": "Pàgina Web Oficial",

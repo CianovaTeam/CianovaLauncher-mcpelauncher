@@ -30,6 +30,9 @@ CONFIG_KEY_VERSION_LIST_STYLE = "version_list_style"
 CONFIG_KEY_NEWS_FILTER = "news_filter"
 CONFIG_KEY_NEWS_LAST_CHECK = "news_last_check"
 
+# ── Play tab sidebar ──
+CONFIG_KEY_PLAY_SIDEBAR_COLLAPSED = "play_sidebar_collapsed"
+
 # ── Tools layout ──
 CONFIG_KEY_TOOLS_LAYOUT = "tools_layout"
 

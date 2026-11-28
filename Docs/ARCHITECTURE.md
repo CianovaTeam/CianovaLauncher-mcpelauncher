@@ -142,6 +142,7 @@ JSON en disco
   "custom_env_enabled":    false,
   "custom_env_vars":       "",
   "ui_scale":              "1.0",
+  "play_sidebar_collapsed": false,
   "window_size":           "700x550",
   "bg_path":               "",
   "bg_opacity":            100,
