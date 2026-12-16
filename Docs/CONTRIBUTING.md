@@ -146,7 +146,7 @@ Un hotfix **re-publica una versión ya existente** para que los usuarios que ya 
 - Un commit por cambio lógico.
 
 ### Pull Request
-1. Asegúrate de que `python -m pytest tests/ -v` pasa completamente.
+1. Asegúrate de que `python -m pytest tests/ -v` pasa completamente (el workflow `ci.yml` lo revalida en Python 3.12 y 3.13).
 2. Actualiza `Docs/Changelog.md` con la descripción del cambio.
 3. Si añades módulos nuevos, actualiza el mapa en `AGENTS.md`.
 
