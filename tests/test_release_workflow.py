@@ -92,3 +92,14 @@ def test_release_workflow_serializes_runs():
 def test_publish_uses_the_release_environment(jobs):
     """La puerta de aprobación humana se configura sobre el environment `release`."""
     assert re.search(r"^\s+environment:\s*release\s*$", jobs["publish"], re.MULTILINE)
+
+
+def test_flatpak_repo_deploy_targets_flatpak_app_without_accumulating(jobs):
+    """repo_dist se publica en flatpak-app y no arrastra builds antiguos."""
+    deploy = jobs["release"]
+    assert "external_repository: CianovaTeam/flatpak-app" in deploy
+    assert "publish_branch: main" in deploy
+    assert "publish_dir: ./repo_dist" in deploy
+    assert "destination_dir: ./repo_dist" in deploy
+    assert "personal_token: ${{ secrets.FLATPAK_APP_TOKEN }}" in deploy
+    assert re.search(r"^\s+keep_files:\s*false\s*$", deploy, re.MULTILINE)

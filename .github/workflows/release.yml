@@ -420,6 +420,9 @@ jobs:
       # ── Deploy Flatpak repo a CianovaTeam/flatpak-app (main) ──
       # Repositorio dedicado servido vía GitHub Pages:
       # https://cianovateam.github.io/flatpak-app/repo_dist
+      # keep_files: false limpia solo repo_dist (los ficheros raíz como
+      # version.json, .flatpakrepo y public.gpg se conservan) para no
+      # acumular objects/deltas de builds anteriores en el árbol de main.
       - name: Deploy flatpak repo to flatpak-app
         if: env.DRY_RUN != 'true'
         uses: peaceiris/actions-gh-pages@v4
@@ -429,7 +432,7 @@ jobs:
           publish_branch: main
           publish_dir: ./repo_dist
           destination_dir: ./repo_dist
-          keep_files: true
+          keep_files: false
 
   appimage:
     runs-on: ubuntu-24.04
