@@ -192,9 +192,11 @@ jobs:
           else
             TITLE="Cianova Launcher v$V"
           fi
-          echo "VERSION=v$V" >> "$GITHUB_ENV"
-          echo "RELEASE_NAME=$NAME" >> "$GITHUB_ENV"
-          echo "RELEASE_TITLE=$TITLE" >> "$GITHUB_ENV"
+          {
+            echo "VERSION=v$V"
+            echo "RELEASE_NAME=$NAME"
+            echo "RELEASE_TITLE=$TITLE"
+          } >> "$GITHUB_ENV"
           echo "Version resuelta: v$V (release: $TITLE)"
 
       # ── System dependencies ──
@@ -306,13 +308,13 @@ jobs:
         env:
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
         run: |
-          SIGN=""
+          SIGN=()
           if [ -n "$GPG_KEY_ID" ]; then
-            SIGN="--gpg-sign=$GPG_KEY_ID"
+            SIGN=(--gpg-sign="$GPG_KEY_ID")
           fi
           flatpak-builder --user --force-clean \
             --repo=repo_dist \
-            $SIGN \
+            "${SIGN[@]}" \
             build-dir org.cianova.Launcher.yml
 
       - name: Validate Flatpak has mcpelauncher binaries
@@ -330,13 +332,13 @@ jobs:
         env:
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
         run: |
-          SIGN=""
+          SIGN=()
           if [ -n "$GPG_KEY_ID" ]; then
-            SIGN="--gpg-sign=$GPG_KEY_ID"
+            SIGN=(--gpg-sign="$GPG_KEY_ID")
           fi
           flatpak build-update-repo --prune --prune-depth=5 \
             --generate-static-deltas \
-            $SIGN \
+            "${SIGN[@]}" \
             repo_dist
 
       - name: Generate Flatpak bundle
@@ -464,9 +466,11 @@ jobs:
           else
             TITLE="Cianova Launcher v$V"
           fi
-          echo "VERSION=v$V" >> "$GITHUB_ENV"
-          echo "RELEASE_NAME=$NAME" >> "$GITHUB_ENV"
-          echo "RELEASE_TITLE=$TITLE" >> "$GITHUB_ENV"
+          {
+            echo "VERSION=v$V"
+            echo "RELEASE_NAME=$NAME"
+            echo "RELEASE_TITLE=$TITLE"
+          } >> "$GITHUB_ENV"
           echo "Version resuelta: v$V (release: $TITLE)"
 
       - name: Install system dependencies
@@ -656,7 +660,8 @@ jobs:
         run: |
           export APPIMAGE_EXTRACT_AND_RUN=1
           export PATH="$PWD:$PATH"
-          export QMAKE="$(which qmake6 2>/dev/null || which qmake 2>/dev/null || echo '')"
+          QMAKE_BIN="$(which qmake6 2>/dev/null || which qmake 2>/dev/null || echo '')"
+          export QMAKE="$QMAKE_BIN"
           ./linuxdeploy-x86_64.AppImage \
             --appdir CianovaLauncher.AppDir \
             --plugin qt
@@ -665,11 +670,11 @@ jobs:
         env:
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
         run: |
-          SIGN=""
+          SIGN=()
           if [ -n "$GPG_KEY_ID" ]; then
-            SIGN="--sign-key=$GPG_KEY_ID"
+            SIGN=(--sign-key="$GPG_KEY_ID")
           fi
-          /tmp/appimagetool --no-appstream-check $SIGN \
+          /tmp/appimagetool --no-appstream-check "${SIGN[@]}" \
             CianovaLauncher.AppDir \
             "CianovaLauncher-${VERSION}-x86_64.AppImage"
 
@@ -727,9 +732,11 @@ jobs:
           else
             TITLE="Cianova Launcher v$V"
           fi
-          echo "VERSION=v$V" >> "$GITHUB_ENV"
-          echo "RELEASE_NAME=$NAME" >> "$GITHUB_ENV"
-          echo "RELEASE_TITLE=$TITLE" >> "$GITHUB_ENV"
+          {
+            echo "VERSION=v$V"
+            echo "RELEASE_NAME=$NAME"
+            echo "RELEASE_TITLE=$TITLE"
+          } >> "$GITHUB_ENV"
           echo "Version resuelta: v$V (release: $TITLE)"
 
       # ── Update version.json ──
