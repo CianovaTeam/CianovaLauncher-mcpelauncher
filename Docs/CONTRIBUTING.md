@@ -106,6 +106,8 @@ Las decisiones arquitectónicas significativas se documentan como **ADRs** en `D
 
 La versión sale **del tag** (`vX.Y.Z`), no de `constants.py` (ver [ADR-0008](adr/0008-versionado-por-tag.md)). El workflow `.github/workflows/release.yml` se dispara con `push` de un tag `v*` o con `workflow_dispatch` (inputs: `version`, `release_name`, `mcpelauncher_bins_version`, `is_hotfix`, `hotfix_reason`, `hotfix_force`, `dry_run`).
 
+Cada release pasa primero por el job `validate` (suite completa + comprobación de la sección `## [X.Y.Z]` en `Docs/Changelog.md`); los builds no arrancan hasta que pasa (~1 min de gate). El workflow está serializado con `concurrency: { group: release }` para que dos tags no se pisen `version.json` ni `flatpak-app`. El job `publish` usa el environment `release`: para exigir aprobación humana, configura *required reviewers* en GitHub → Settings → Environments → `release`.
+
 ### Release normal
 
 - [ ] `Docs/Changelog.md` tiene la sección `## [X.Y.Z]` (el workflow **falla** si no existe o está vacía)

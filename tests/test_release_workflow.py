@@ -67,3 +67,28 @@ def test_changelog_extraction_uses_full_version(jobs):
 def test_tag_push_triggers_the_workflow():
     text = WORKFLOW.read_text(encoding="utf-8")
     assert re.search(r"^  push:\n    tags:\n      - 'v\*'", text, re.MULTILINE)
+
+
+def test_validate_job_gates_release(jobs):
+    """El gate barato (tests + changelog) corre antes de cualquier build."""
+    assert "validate" in jobs
+    assert re.search(r"^    needs:\s*validate\s*$", jobs["release"], re.MULTILINE)
+    assert "pytest (offscreen)" in jobs["validate"]
+
+
+def test_validate_checks_the_changelog_section(jobs):
+    assert "Docs/Changelog.md" in jobs["validate"]
+    assert "## [$VERSION_NUM]" in jobs["validate"]
+
+
+def test_release_workflow_serializes_runs():
+    """Dos tags no deben pisarse version.json ni flatpak-app."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert re.search(
+        r"^concurrency:\n  group: release\n  cancel-in-progress: false", text, re.MULTILINE
+    )
+
+
+def test_publish_uses_the_release_environment(jobs):
+    """La puerta de aprobación humana se configura sobre el environment `release`."""
+    assert re.search(r"^\s+environment:\s*release\s*$", jobs["publish"], re.MULTILINE)

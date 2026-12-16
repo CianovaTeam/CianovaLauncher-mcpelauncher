@@ -64,7 +64,9 @@ CianovaLauncher-mcpelauncher/
 ├── build-flatpak.sh           ← Build Flatpak: verifica deps, instala runtimes, flatpak-builder
 ├── .github/workflows/
 │   ├── ci.yml                 ← CI: pytest (3.12/3.13) + compileall + ruff crítico + actionlint
-│   └── release.yml            ← Release: PyInstaller → Flatpak → AppImage → Release → gh-pages
+│   ├── codeql.yml             ← CodeQL security-extended (push/PR a mainqt6 + semanal)
+│   ├── nightly.yml            ← Build PyInstaller diario (smoke de empaquetado, artefacto 7d)
+│   └── release.yml            ← Release: validate → PyInstaller → Flatpak → AppImage → Release → gh-pages
 └── requirements.txt           ← PySide6, Pillow, pypresence
 ```
 
@@ -396,8 +398,19 @@ Corre en cada PR y en push a `mainqt6` / `feature/**` (y `workflow_dispatch`):
 1. `tests`: matrix Python 3.12/3.13 → `compileall -q src scripts` + `pytest` con `QT_QPA_PLATFORM=offscreen` (instala libs EGL/GL/XKB/D-Bus/fontconfig).
 2. `lint`: `ruff check --select E9,F63,F7,F82 src scripts tests` + `actionlint` sobre todos los workflows.
 
+### `codeql.yml` — análisis de seguridad
+CodeQL (`security-extended`) en push/PR a `mainqt6` y semanal (lunes 03:30 UTC).
+
+### `nightly.yml` — smoke de empaquetado
+Diario 04:00 UTC: tests + `python -m PyInstaller CianovaLauncherMCPE.spec`, verifica el binario y sube el bundle como artefacto 7 días. Detecta specs rotos sin esperar a un release.
+
+### Dependabot
+`.github/dependabot.yml`: PRs semanales agrupadas para `github-actions` y `pip`.
+
 ### `release.yml` — publicación de versión
 Flujo del workflow de release (tag `v*` o `workflow_dispatch`):
+0. `validate` (gate): tests + `compileall` + comprobación de `## [X.Y.Z]` en Changelog. `release` depende de este job.
+   Serializado con `concurrency: { group: release }`; `publish` corre en el environment `release` (admite required reviewers).
 1. Build PyInstaller → `dist/CianovaLauncherMCPE/`
 2. Descarga binarios mcpelauncher de repositorio `mcpelauncher-bins`
 3. Build Flatpak → `CianovaLauncher.flatpak`
