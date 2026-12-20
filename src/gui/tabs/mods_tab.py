@@ -331,7 +331,7 @@ class ModCardWidget(QFrame):
         self.app = app
         self.parent_tab = parent_tab
         self.setObjectName("ModCard")
-        self.setFixedHeight(168)
+        self.setMinimumHeight(168)
         self.setMinimumWidth(240)
 
         self._layout = QVBoxLayout(self)
@@ -562,7 +562,7 @@ class ModDBCardWidget(QFrame):
         self.parent_tab = parent_tab
         self.is_drm_card = is_drm_card
         self.setObjectName("ModDBCard")
-        self.setFixedHeight(168)
+        self.setMinimumHeight(168)
         self.setMinimumWidth(240)
 
         self._layout = QVBoxLayout(self)
@@ -598,7 +598,7 @@ class ModDBCardWidget(QFrame):
         # 2. Description (2 lines, compact)
         self.lbl_desc = QLabel()
         self.lbl_desc.setWordWrap(True)
-        self.lbl_desc.setFixedHeight(34)
+        self.lbl_desc.setMinimumHeight(34)
         self.lbl_desc.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         self._layout.addWidget(self.lbl_desc)
 

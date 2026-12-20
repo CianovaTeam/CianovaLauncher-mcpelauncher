@@ -536,14 +536,14 @@ class UnsavedChangesFloatingCard(QFrame):
 
         self.btn_cancel = QPushButton(c.t("UI_CANCEL"))
         self.btn_cancel.setObjectName("UnsavedCancelBtn")
-        self.btn_cancel.setFixedHeight(32)
+        self.btn_cancel.setFixedHeight(34)
         self.btn_cancel.setCursor(Qt.PointingHandCursor)
         self.btn_cancel.clicked.connect(self.cancelRequested.emit)
         layout.addWidget(self.btn_cancel, 0, Qt.AlignVCenter)
 
         self.btn_save = QPushButton(c.t("UI_BUTTON_SAVE_SETTINGS"))
         self.btn_save.setObjectName("UnsavedSaveBtn")
-        self.btn_save.setFixedHeight(32)
+        self.btn_save.setFixedHeight(34)
         self.btn_save.setCursor(Qt.PointingHandCursor)
         self.btn_save.clicked.connect(self.saveRequested.emit)
         layout.addWidget(self.btn_save, 0, Qt.AlignVCenter)
@@ -953,7 +953,7 @@ class SleekComboTrigger(QPushButton):
         self.app = app
         self._text = ""
         self._icon = None
-        self.setFixedHeight(38)
+        self.setFixedHeight(34)
         self.setMinimumWidth(220)
         self.setCursor(Qt.PointingHandCursor)
 
@@ -1587,7 +1587,7 @@ class SettingsOptionCard(QFrame):
 
         self._main_layout = QVBoxLayout(self)
         self._main_layout.setContentsMargins(20, 14, 20, 14)
-        self._main_layout.setSpacing(6)
+        self._main_layout.setSpacing(8)
 
         # Top row: [Badge + Texts] ... [Control Widget]
         self.top_row = QHBoxLayout()
@@ -2510,6 +2510,7 @@ class SettingsTab(QWidget):
         self.setAcceptDrops(True)
         self.app = app
         self._pages = {}
+        self._scrolls = {}
         self._cat_buttons = {}
         self._active_cat = None
         self._groups = {}
@@ -2821,14 +2822,16 @@ class SettingsTab(QWidget):
         scroll.setFrameShape(QFrame.NoFrame)
         content = QWidget()
         content.setObjectName("SettingsPageContent")
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll_layout = QVBoxLayout(content)
-        scroll_layout.setContentsMargins(0, 0, 6, 0)
-        scroll_layout.setSpacing(6)
+        scroll_layout.setContentsMargins(4, 2, 8, 8)
+        scroll_layout.setSpacing(12)
         scroll_layout.setAlignment(Qt.AlignTop)
         scroll.setWidget(content)
         layout.addWidget(scroll)
         self.stack.addWidget(page)
         self._pages[key] = (page, scroll_layout)
+        self._scrolls[key] = scroll
 
     def _set_active_page(self, key):
         _, self.scroll_layout = self._pages[key]
@@ -2836,6 +2839,9 @@ class SettingsTab(QWidget):
     def _switch_category(self, key):
         page, _ = self._pages[key]
         self.stack.setCurrentWidget(page)
+        scroll = self._scrolls.get(key)
+        if scroll is not None:
+            scroll.verticalScrollBar().setValue(0)
         self._active_cat = key
         if hasattr(self, "bottom_menu") and self.bottom_menu:
             if self.bottom_menu._active_cat != key:
@@ -2894,7 +2900,6 @@ class SettingsTab(QWidget):
         self.combo_lang.currentTextChanged.connect(self.on_language_change)
         self.card_lang.ctrl_layout.addWidget(self.combo_lang)
         self.scroll_layout.addWidget(self.card_lang)
-        self._add_spacer()
 
         # ── Card 2: Escalado de Interfaz (DPI) ──
         display_icon_path = resource_path("assets/media/settings_icon_display.svg")
@@ -2921,7 +2926,6 @@ class SettingsTab(QWidget):
         self.combo_scale.currentTextChanged.connect(self.on_scale_change)
         self.card_scale.ctrl_layout.addWidget(self.combo_scale)
         self.scroll_layout.addWidget(self.card_scale)
-        self._add_spacer()
 
     def setup_launch_action_section(self):
         # ── Card 3: Acción al Iniciar el Juego ──
@@ -2949,7 +2953,6 @@ class SettingsTab(QWidget):
         )
         self.card_launch_action.ctrl_layout.addWidget(self.combo_launch_action)
         self.scroll_layout.addWidget(self.card_launch_action)
-        self._add_spacer()
 
     def setup_profiles_section(self):
         # ── Card 4: Gestor de Perfiles ──
@@ -2971,7 +2974,7 @@ class SettingsTab(QWidget):
 
         self.btn_manage_prof = QPushButton("⚙")
         self.btn_manage_prof.setObjectName("ToolButton")
-        self.btn_manage_prof.setFixedSize(38, 38)
+        self.btn_manage_prof.setFixedSize(34, 34)
         self.btn_manage_prof.setCursor(Qt.PointingHandCursor)
         self.btn_manage_prof.setToolTip(c.t("UI_PROFILES_MANAGER_TITLE"))
         self.btn_manage_prof.clicked.connect(self.open_profile_manager)
@@ -2985,7 +2988,6 @@ class SettingsTab(QWidget):
                 self.card_profiles.lbl_subtitle.setText(c.t("UI_SYMLINK_NOT_SUPPORTED_TITLE"))
 
         self.scroll_layout.addWidget(self.card_profiles)
-        self._add_spacer()
 
     # ── Launch ────────────────────────────────────────────────────
 
@@ -2993,8 +2995,6 @@ class SettingsTab(QWidget):
         # ── Launch Page Container ──
         # Remove layout-level top-alignment constraint so the 2-column grid expands vertically
         self.scroll_layout.setAlignment(Qt.Alignment())
-        self.scroll_layout.setContentsMargins(4, 2, 8, 8)
-        self.scroll_layout.setSpacing(12)
 
         # 1. Top Section Header (clean, no slogan, subtitle)
         launch_header = QFrame()
@@ -3046,8 +3046,6 @@ class SettingsTab(QWidget):
             parent=self
         )
         self.card_bin_paths.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.card_bin_paths._main_layout.setContentsMargins(18, 14, 18, 14)
-        self.card_bin_paths._main_layout.setSpacing(10)
         self._groups["UI_LABEL_BINARY_PATHS"] = self.card_bin_paths
 
         # Mode selector integrated in card_bin_paths header (ctrl_layout)
@@ -3083,7 +3081,7 @@ class SettingsTab(QWidget):
         self.entry_flatpak_id.setText(
             self.app.config.get(c.CONFIG_KEY_FLATPAK_ID, c.MCPELAUNCHER_FLATPAK_ID)
         )
-        self.entry_flatpak_id.setFixedHeight(28)
+        self.entry_flatpak_id.setFixedHeight(34)
         fid_layout.addWidget(self.entry_flatpak_id, 1)
         self.card_bin_paths._main_layout.addWidget(self.frame_flatpak_id)
 
@@ -3148,7 +3146,7 @@ class SettingsTab(QWidget):
             e = QLineEdit()
             e.setObjectName("BinaryPathEntry")
             e.setText(self.app.config[c.CONFIG_KEY_BINARY_PATHS].get(key, ""))
-            e.setFixedHeight(29)
+            e.setFixedHeight(34)
             row_layout.addWidget(e, 1)
 
             # Browse folder button
@@ -3156,7 +3154,7 @@ class SettingsTab(QWidget):
             b.setObjectName("BinaryBrowseBtn")
             b.setIcon(folder_ic)
             b.setIconSize(QSize(15, 15))
-            b.setFixedSize(29, 29)
+            b.setFixedSize(34, 34)
             b.setCursor(Qt.PointingHandCursor)
             b.setToolTip(f"Examinar {clean_title}")
             b.clicked.connect(lambda checked=False, k=key, ent=e: self.browse_path(k, ent))
@@ -3168,7 +3166,7 @@ class SettingsTab(QWidget):
             b_more.setObjectName("BinaryMoreBtn")
             b_more.setIcon(more_ic)
             b_more.setIconSize(QSize(13, 13))
-            b_more.setFixedSize(29, 29)
+            b_more.setFixedSize(34, 34)
             b_more.setCursor(Qt.PointingHandCursor)
             b_more.setToolTip(f"Opciones de {clean_title}")
             b_more.clicked.connect(lambda checked=False, k=key, ent=e: self._on_binary_more_clicked(k, ent))
@@ -3214,8 +3212,6 @@ class SettingsTab(QWidget):
             parent=self
         )
         self.card_bin_folder.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        self.card_bin_folder.setMinimumHeight(74)
-        self.card_bin_folder._main_layout.setContentsMargins(16, 10, 16, 10)
         self._groups["UI_LABEL_BIN_FOLDER"] = self.card_bin_folder
         self.binfolder_group = self.card_bin_folder
 
@@ -3226,14 +3222,14 @@ class SettingsTab(QWidget):
         self.entry_bin_folder = QLineEdit()
         self.entry_bin_folder.setObjectName("BinFolderEntry")
         self.entry_bin_folder.setPlaceholderText(c.t("UI_LABEL_BIN_FOLDER").rstrip(":"))
-        self.entry_bin_folder.setFixedHeight(28)
+        self.entry_bin_folder.setFixedHeight(34)
         row_bf.addWidget(self.entry_bin_folder, 1)
 
         btn_bf = QPushButton()
         btn_bf.setObjectName("FolderBrowseBtn")
         btn_bf.setIcon(folder_ic)
         btn_bf.setIconSize(QSize(14, 14))
-        btn_bf.setFixedSize(28, 28)
+        btn_bf.setFixedSize(34, 34)
         btn_bf.setCursor(Qt.PointingHandCursor)
         btn_bf.clicked.connect(self.browse_bin_folder)
         row_bf.addWidget(btn_bf)
@@ -3241,7 +3237,7 @@ class SettingsTab(QWidget):
 
         self.btn_resolve = QPushButton(f"🔍 {c.t('UI_BUTTON_AUTO_RESOLVE')}")
         self.btn_resolve.setObjectName("ResolveButton")
-        self.btn_resolve.setFixedHeight(28)
+        self.btn_resolve.setFixedHeight(34)
         self.btn_resolve.setCursor(Qt.PointingHandCursor)
         self.btn_resolve.clicked.connect(self.auto_resolve_binaries)
         row_bf.addWidget(self.btn_resolve)
@@ -3258,8 +3254,6 @@ class SettingsTab(QWidget):
             parent=self
         )
         self.card_libs.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        self.card_libs.setMinimumHeight(82)
-        self.card_libs._main_layout.setContentsMargins(16, 10, 16, 10)
         self._groups["UI_LABEL_MC_LIBS_PATH"] = self.card_libs
         self.libs_group = self.card_libs
 
@@ -3271,14 +3265,14 @@ class SettingsTab(QWidget):
         self.entry_mc_libs.setObjectName("LibsEntry")
         self.entry_mc_libs.setText(self.app.config.get(c.CONFIG_KEY_MC_LIBS_PATH, ""))
         self.entry_mc_libs.setPlaceholderText(c.t("UI_LABEL_MC_LIBS_PATH").rstrip(":"))
-        self.entry_mc_libs.setFixedHeight(28)
+        self.entry_mc_libs.setFixedHeight(34)
         row_libs.addWidget(self.entry_mc_libs, 1)
 
         btn_libs = QPushButton()
         btn_libs.setObjectName("FolderBrowseBtn")
         btn_libs.setIcon(folder_ic)
         btn_libs.setIconSize(QSize(14, 14))
-        btn_libs.setFixedSize(28, 28)
+        btn_libs.setFixedSize(34, 34)
         btn_libs.setCursor(Qt.PointingHandCursor)
         btn_libs.clicked.connect(self.browse_libs)
         row_libs.addWidget(btn_libs)
@@ -3286,7 +3280,7 @@ class SettingsTab(QWidget):
 
         self.btn_resolve_libs = QPushButton(f"🔍 {c.t('UI_BUTTON_AUTO_RESOLVE')}")
         self.btn_resolve_libs.setObjectName("ResolveButton")
-        self.btn_resolve_libs.setFixedHeight(28)
+        self.btn_resolve_libs.setFixedHeight(34)
         self.btn_resolve_libs.setCursor(Qt.PointingHandCursor)
         self.btn_resolve_libs.clicked.connect(self.auto_resolve_libs)
         row_libs.addWidget(self.btn_resolve_libs)
@@ -3330,8 +3324,6 @@ class SettingsTab(QWidget):
             parent=self
         )
         self.card_graphics.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.card_graphics._main_layout.setContentsMargins(16, 12, 16, 12)
-        self.card_graphics._main_layout.setSpacing(8)
         self._groups["UI_GC_GRAPHICS"] = self.card_graphics
 
         # Custom args row
@@ -3360,7 +3352,7 @@ class SettingsTab(QWidget):
         # Custom args input field (fixed height so it does not balloon vertically)
         self.f_custom_vars = QFrame()
         self.f_custom_vars.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.f_custom_vars.setFixedHeight(30)
+        self.f_custom_vars.setFixedHeight(34)
         cv_layout = QHBoxLayout(self.f_custom_vars)
         cv_layout.setContentsMargins(16, 0, 0, 0)
         cv_layout.setSpacing(8)
@@ -3370,7 +3362,7 @@ class SettingsTab(QWidget):
         self.entry_custom_vars = QLineEdit()
         self.entry_custom_vars.setObjectName("CustomVarsEntry")
         self.entry_custom_vars.setText(self.app.config.get(c.CONFIG_KEY_CUSTOM_ENV_VARS, ""))
-        self.entry_custom_vars.setFixedHeight(26)
+        self.entry_custom_vars.setFixedHeight(34)
         self.entry_custom_vars.editingFinished.connect(
             lambda: self.app.config_manager.set(c.CONFIG_KEY_CUSTOM_ENV_VARS, self.entry_custom_vars.text())
         )
@@ -3495,7 +3487,6 @@ class SettingsTab(QWidget):
         self.card_theme_mode.main_layout.addWidget(self.comic_color_panel)
 
         self.scroll_layout.addWidget(self.card_theme_mode)
-        self._add_spacer()
 
         # ── Card 2: Estilo de Lista de Versiones ──
         self.card_version_style = SettingsSectionCard(
@@ -3626,7 +3617,6 @@ class SettingsTab(QWidget):
         self.lbl_title_card_height = lbl_ch
 
         self.scroll_layout.addWidget(self.card_version_style)
-        self._add_spacer()
 
     def setup_section_opacity_section(self):
         mode = self.app.config.get(c.CONFIG_KEY_APPEARANCE, "Dark")
@@ -3662,7 +3652,6 @@ class SettingsTab(QWidget):
 
         self.card_section_opacity.main_layout.addLayout(row)
         self.scroll_layout.addWidget(self.card_section_opacity)
-        self._add_spacer()
 
     def setup_background_section(self):
         mode = self.app.config.get(c.CONFIG_KEY_APPEARANCE, "Dark")
@@ -3711,7 +3700,7 @@ class SettingsTab(QWidget):
         self.entry_bg_path.setObjectName("BackgroundPathEntry")
         self.entry_bg_path.setText(bg_curr)
         self.entry_bg_path.setPlaceholderText(c.t("UI_BG_PLACEHOLDER_PATH"))
-        self.entry_bg_path.setFixedHeight(29)
+        self.entry_bg_path.setFixedHeight(34)
         self.entry_bg_path.textChanged.connect(self.on_bg_change)
         path_row.addWidget(self.entry_bg_path, 1)
 
@@ -3722,7 +3711,7 @@ class SettingsTab(QWidget):
         self.btn_browse_bg.setObjectName("FolderBrowseBtn")
         self.btn_browse_bg.setIcon(folder_ic)
         self.btn_browse_bg.setIconSize(QSize(15, 15))
-        self.btn_browse_bg.setFixedSize(29, 29)
+        self.btn_browse_bg.setFixedSize(34, 34)
         self.btn_browse_bg.setCursor(Qt.PointingHandCursor)
         self.btn_browse_bg.setToolTip(c.t("UI_TOOLTIP_BROWSE_BG"))
         self.btn_browse_bg.clicked.connect(self.browse_bg)
@@ -3733,7 +3722,7 @@ class SettingsTab(QWidget):
         self.btn_clear_bg.setObjectName("FolderClearBtn")
         self.btn_clear_bg.setIcon(trash_ic)
         self.btn_clear_bg.setIconSize(QSize(14, 14))
-        self.btn_clear_bg.setFixedSize(29, 29)
+        self.btn_clear_bg.setFixedSize(34, 34)
         self.btn_clear_bg.setCursor(Qt.PointingHandCursor)
         self.btn_clear_bg.setToolTip(c.t("UI_SETTINGS_RESET_BG_TOOLTIP"))
         self.btn_clear_bg.clicked.connect(self.clear_bg)
@@ -3855,7 +3844,6 @@ class SettingsTab(QWidget):
         self.card_background.main_layout.addLayout(row_zm)
 
         self.scroll_layout.addWidget(self.card_background)
-        self._add_spacer()
 
     def setup_sticker_section(self):
         mode = self.app.config.get(c.CONFIG_KEY_APPEARANCE, "Dark")
@@ -3956,7 +3944,7 @@ class SettingsTab(QWidget):
         self.entry_sticker_content.setObjectName("StickerContentEntry")
         self.entry_sticker_content.setText(st_content)
         self.entry_sticker_content.setPlaceholderText(c.t("UI_STICKER_PLACEHOLDER_CONTENT"))
-        self.entry_sticker_content.setFixedHeight(29)
+        self.entry_sticker_content.setFixedHeight(34)
         self.entry_sticker_content.textChanged.connect(self.on_sticker_change)
         content_row.addWidget(self.entry_sticker_content, 1)
 
@@ -3966,7 +3954,7 @@ class SettingsTab(QWidget):
         self.btn_browse_sticker.setObjectName("FolderBrowseBtn")
         self.btn_browse_sticker.setIcon(folder_ic)
         self.btn_browse_sticker.setIconSize(QSize(15, 15))
-        self.btn_browse_sticker.setFixedSize(29, 29)
+        self.btn_browse_sticker.setFixedSize(34, 34)
         self.btn_browse_sticker.setCursor(Qt.PointingHandCursor)
         self.btn_browse_sticker.setToolTip(c.t("UI_TOOLTIP_BROWSE_STICKER"))
         self.btn_browse_sticker.clicked.connect(self.browse_sticker)
@@ -3977,7 +3965,7 @@ class SettingsTab(QWidget):
         self.btn_clear_sticker.setObjectName("FolderClearBtn")
         self.btn_clear_sticker.setIcon(trash_ic)
         self.btn_clear_sticker.setIconSize(QSize(14, 14))
-        self.btn_clear_sticker.setFixedSize(29, 29)
+        self.btn_clear_sticker.setFixedSize(34, 34)
         self.btn_clear_sticker.setCursor(Qt.PointingHandCursor)
         self.btn_clear_sticker.setToolTip(c.t("UI_TOOLTIP_CLEAR_STICKER"))
         self.btn_clear_sticker.clicked.connect(self.clear_sticker)
@@ -4099,7 +4087,6 @@ class SettingsTab(QWidget):
         self._update_sticker_preview_display()
 
         self.scroll_layout.addWidget(self.card_sticker)
-        self._add_spacer()
 
     # ── Integrations ─────────────────────────────────────────────
 
@@ -4154,12 +4141,11 @@ class SettingsTab(QWidget):
         self.entry_discord_client_id = QLineEdit()
         self.entry_discord_client_id.setText(self.app.config.get(c.CONFIG_KEY_DISCORD_RPC_CLIENT_ID, ""))
         self.entry_discord_client_id.setPlaceholderText(c.DISCORD_DEFAULT_CLIENT_ID)
-        self.entry_discord_client_id.setFixedHeight(36)
+        self.entry_discord_client_id.setFixedHeight(34)
         row_cid.addWidget(self.entry_discord_client_id, 1)
         self.card_discord._main_layout.addLayout(row_cid)
 
         self.scroll_layout.addWidget(self.card_discord)
-        self._add_spacer()
 
     def setup_news_section(self):
         """Card to choose which news types appear in the PlayTab carousel."""
@@ -4198,7 +4184,6 @@ class SettingsTab(QWidget):
         self.card_news.main_layout.addLayout(row)
 
         self.scroll_layout.addWidget(self.card_news)
-        self._add_spacer()
 
     def on_news_filter_changed(self):
         value = self.combo_news_filter.currentData() or "both"
@@ -4222,12 +4207,11 @@ class SettingsTab(QWidget):
 
         self.btn_restore = QPushButton(c.t("UI_BUTTON_RESTORE_DEFAULTS"))
         self.btn_restore.setObjectName("SaveButton")
-        self.btn_restore.setFixedHeight(36)
+        self.btn_restore.setFixedHeight(34)
         self.btn_restore.setCursor(Qt.PointingHandCursor)
         self.btn_restore.clicked.connect(self.app.restore_default_settings)
         self.card_restore.ctrl_layout.addWidget(self.btn_restore)
         self.scroll_layout.addWidget(self.card_restore)
-        self._add_spacer()
 
     def retranslate_ui(self):
         for key, label_key in self.CATEGORIES:
@@ -4475,9 +4459,6 @@ class SettingsTab(QWidget):
             self.btn_clear_sticker.setToolTip(c.t("UI_TOOLTIP_CLEAR_STICKER"))
 
     # ── Helpers ──────────────────────────────────────────────────
-
-    def _add_spacer(self):
-        self.scroll_layout.addSpacing(8)
 
     def _get_tinted_icon(self, path, size=16, color=None):
         if not path or not os.path.exists(path):

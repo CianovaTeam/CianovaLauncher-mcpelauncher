@@ -6,6 +6,7 @@ import tempfile
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QScrollArea, QWidget
 
 from src.core.config_manager import ConfigManager
@@ -76,4 +77,22 @@ def test_launch_page_scrolls_when_window_is_short(launch_tab, qapp):
     scroll = launch_tab.findChild(QScrollArea, "SettingsCategoryPage_launch")
     assert scroll is not None
     assert scroll.widgetResizable()
+    assert scroll.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
     assert scroll.verticalScrollBar().maximum() > 0
+
+
+def test_switching_category_resets_scroll(launch_tab, qapp):
+    launch_tab.resize(700, 550)
+    qapp.processEvents()
+    scroll = launch_tab.findChild(QScrollArea, "SettingsCategoryPage_launch")
+    scroll.verticalScrollBar().setValue(50)
+    launch_tab._switch_category("general")
+    launch_tab._switch_category("launch")
+    assert scroll.verticalScrollBar().value() == 0
+
+
+def test_settings_pages_share_uniform_spacing(launch_tab):
+    for key in ("general", "launch", "appearance"):
+        _, layout = launch_tab._pages[key]
+        assert layout.spacing() == 12
+        assert layout.contentsMargins().left() == 4

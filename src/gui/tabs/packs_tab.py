@@ -77,7 +77,8 @@ class PackCardWidget(QFrame):
         self.app = app
         self.parent_tab = parent_tab
         self.setObjectName("PackCard")
-        self.setFixedSize(280, 240)
+        self.setFixedWidth(280)
+        self.setMinimumHeight(240)
 
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(12, 12, 12, 12)
@@ -124,7 +125,7 @@ class PackCardWidget(QFrame):
         self.lbl_desc = QLabel()
         self.lbl_desc.setWordWrap(True)
         self.lbl_desc.setStyleSheet("font-size: 11px; color: #a0a6b0;")
-        self.lbl_desc.setFixedHeight(48)
+        self.lbl_desc.setMinimumHeight(48)
         self.lbl_desc.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         self._layout.addWidget(self.lbl_desc)
 
