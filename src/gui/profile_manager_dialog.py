@@ -127,7 +127,7 @@ class ProfileManagerDialog(QDialog):
         self.main_layout.addLayout(header)
 
         btn_row = QHBoxLayout()
-        self.btn_add = QPushButton(f"＋ {c.t("UI_BUTTON_ADD_PROFILE")}")
+        self.btn_add = QPushButton(f"＋ {c.t('UI_BUTTON_ADD_PROFILE')}")
         self.btn_add.setObjectName("AddButton")
         self.btn_add.setCursor(Qt.PointingHandCursor)
         self.btn_add.clicked.connect(self.add_profile)

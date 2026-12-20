@@ -762,7 +762,7 @@
     "UI_SETUP_CHANGELOG_TITLE": "Nouveautés de la version {VERSION_LAUNCHER}",
     "UI_SETUP_FINISH_SUB": "Merci beaucoup d'avoir choisi CianovaLauncher v{VERSION_LAUNCHER} !\n\nCe projet a été développé avec dévouement pour vous offrir la meilleure expérience sur Linux. Voici un petit résumé de ce que vous pouvez faire :\n\n<br><br>\n🎮 **Onglet Jouer :** Ici, vous lancez vos versions et gérez vos **Profils Indépendants**. Chaque profil enregistre ses propres mondes et paramètres.\n\n<br>\n🛠️ **Outils :** Installez des APK, téléchargez depuis Google Play, gérez vos **Textures, Packs de Ressources et Packs de Comportement** ou migrez les données d'autres lanceurs.\n\n<br>\n⚙️ **Paramètres :** Personnalisez le lanceur à votre guise. Vous pouvez changer le **Fond d'écran**, ajouter un **Filigrane**, ajuster la transparence et optimiser les performances avec Nvidia et Zink.\n\nNous espérons que vous apprécierez votre aventure dans Minecraft !",
     "UI_SETUP_FINISH_TITLE": "Premiers pas",
-    "UI_SETUP_INSTALL_SUB": "Vous pouvez télécharger Minecraft maintenant ou le faire plus tard depuis l'onglet Outils.",
+    "UI_SETUP_INSTALL_SUB": "Vous pouvez télécharger Minecraft maintenant ou le faire plus tard depuis l'onglet Jouer.",
     "UI_SETUP_INSTALL_TITLE": "Installation initiale",
     "UI_SETUP_LANG_TITLE": "Sélectionnez votre langue",
     "UI_SETUP_LEGAL_CHECK": "J'ai lu et j'accepte la licence et les conditions d'utilisation",

@@ -148,16 +148,16 @@ def check_requirements_dialog(app):
         else:
             has_ext = False
 
-        return (f"--- {c.t("UI_HW_CPU_INFO")} ---\n" +
-                f"{c.t("UI_HW_MODEL")}: {cpu}\n" +
+        return (f"--- {c.t('UI_HW_CPU_INFO')} ---\n" +
+                f"{c.t('UI_HW_MODEL')}: {cpu}\n" +
                 c.t("UI_HW_ARCH", arch=arch) +
                 c.t("UI_HW_CPU_EXT", status='✅' if has_ext else '⚠️') +
-                f"\n--- {c.t("UI_HW_RAM_INFO")} ---\n" +
-                f"{c.t("UI_HW_RAM_TOTAL")}: {ram}\n" +
-                f"\n--- {c.t("UI_HW_GPU_INFO")} ---\n" +
+                f"\n--- {c.t('UI_HW_RAM_INFO')} ---\n" +
+                f"{c.t('UI_HW_RAM_TOTAL')}: {ram}\n" +
+                f"\n--- {c.t('UI_HW_GPU_INFO')} ---\n" +
                 c.t("UI_HW_OPENGL_ES", gl_ver=gl_ver) +
                 f"\n----------------------------\n" +
-                f"{c.t("UI_HARDWARE_ANALYSIS_RECOMMENDATION", compat_ver=compat_ver)}")
+                f"{c.t('UI_HARDWARE_ANALYSIS_RECOMMENDATION', compat_ver=compat_ver)}")
 
     def _on_hw_finished(res):
         app._hw_worker_running = False

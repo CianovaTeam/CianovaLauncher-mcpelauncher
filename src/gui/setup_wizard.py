@@ -7,6 +7,7 @@ from src.core import language_manager
 from src.utils.image_manager import ImageManager
 from src.utils.logger import logger
 from src.gui.custom_dialogs import _find_theme
+from src.gui.install_dialog import InstallDialog
 import os
 import re
 
@@ -199,7 +200,7 @@ class SetupWizard(QDialog):
 
         l.addStretch()
         
-        btn_open_mig = QPushButton(f"🚀 {c.t("UI_BUTTON_OPEN_MIGRATION")}")
+        btn_open_mig = QPushButton(f"🚀 {c.t('UI_BUTTON_OPEN_MIGRATION')}")
         btn_open_mig.setFixedHeight(60)
         btn_open_mig.setStyleSheet("font-size: 15px; font-weight: bold;")
         btn_open_mig.clicked.connect(lambda: self.app.open_migration_tool())
@@ -300,11 +301,11 @@ class SetupWizard(QDialog):
 
         l.addStretch()
 
-        self.btn_install_wiz = QPushButton(f"📥 {c.t("UI_BUTTON_INSTALL_APK")}")
+        self.btn_install_wiz = QPushButton(f"📥 {c.t('UI_BUTTON_INSTALL_APK')}")
         self.btn_install_wiz.setFixedHeight(65)
         accent = c.THEME_COLOR_MAP.get(self.app.config.get(c.CONFIG_KEY_COLOR_THEME, "blue"), "#1f6aa5")
         self.btn_install_wiz.setStyleSheet(f"background-color: {accent}; color: white; font-size: 18px; font-weight: bold; border-radius: 12px;")
-        self.btn_install_wiz.clicked.connect(lambda: self.app.install_apk_dialog())
+        self.btn_install_wiz.clicked.connect(self._open_install_dialog)
         l.addWidget(self.btn_install_wiz)
 
         l.addStretch()
@@ -337,7 +338,7 @@ class SetupWizard(QDialog):
             logger.warning(f"Could not load changelog: {e}")
             content = "Error loading changelog."
 
-        self.txt_changelog.setMarkdown(content)
+        self.txt_changelog.setMarkdown(self._changelog_markdown(content))
         self.txt_changelog.setStyleSheet(f"background-color: {self._palette['view_bg']}; color: {self._palette['view_text']}; padding: 5px;")
         l.addWidget(self.txt_changelog, 1)
 
@@ -371,11 +372,47 @@ class SetupWizard(QDialog):
             f"QTextBrowser {{ background: transparent; border: none; "
             f"color: {self._palette['text']}; font-size: 13px; }}"
         )
-        self.txt_sum_sub.setMarkdown(c.t("UI_SETUP_FINISH_SUB"))
+        self.txt_sum_sub.setMarkdown(self._summary_markdown())
         l.addWidget(self.txt_sum_sub, 1)
         l.addStretch()
 
         self.stack.addWidget(page)
+
+    def _summary_markdown(self):
+        """Markdown for the summary step without raw HTML tags.
+
+        ``QTextBrowser.setMarkdown`` stops rendering at an unsupported inline
+        tag such as ``<br>``, which used to leave the whole summary blank.
+        """
+        text = c.t("UI_SETUP_FINISH_SUB")
+        return re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
+
+    def _changelog_markdown(self, content):
+        """Keep the current version's section when the changelog has it."""
+        version = str(c.VERSION_LAUNCHER)
+        pattern = re.compile(
+            r"^## \[" + re.escape(version) + r"\].*?(?=^## \[|\Z)",
+            re.MULTILINE | re.DOTALL,
+        )
+        match = pattern.search(content)
+        return match.group(0).strip() if match else content
+
+    def _refresh_combo_texts(self):
+        """Reload localized combo entries without changing the stored keys."""
+        for combo, key_map, config_key, fallback in (
+            (self.combo_mode, "UI_APPEARANCE_MODES", c.CONFIG_KEY_APPEARANCE, "Dark"),
+            (self.combo_list_style, "UI_LIST_STYLES", c.CONFIG_KEY_VERSION_LIST_STYLE, c.STYLE_LIST),
+        ):
+            current = self.app.config.get(config_key, fallback)
+            combo.blockSignals(True)
+            combo.clear()
+            combo.addItems(list(c.t(key_map).values()))
+            combo.setCurrentText(c.t(key_map).get(current, combo.itemText(0)))
+            combo.blockSignals(False)
+
+    def _open_install_dialog(self):
+        """Open the installer as a modal dialog on top of the wizard."""
+        InstallDialog(self).exec()
 
     def on_lang_change(self, display_name):
         """Handle language selection change and refresh all UI strings."""
@@ -440,12 +477,13 @@ class SetupWizard(QDialog):
         self.lbl_inst_sub.setText(c.t("UI_SETUP_INSTALL_SUB"))
         self.lbl_ch_title.setText(c.t("UI_SETUP_CHANGELOG_TITLE"))
         self.lbl_sum_title.setText(c.t("UI_SETUP_FINISH_TITLE"))
+        self._refresh_combo_texts()
         if hasattr(self, "txt_sum_sub"):
-            self.txt_sum_sub.setMarkdown(c.t("UI_SETUP_FINISH_SUB"))
+            self.txt_sum_sub.setMarkdown(self._summary_markdown())
 
         # Update install button text and style (in case theme changed)
 
-        self.btn_install_wiz.setText(f"📥 {c.t("UI_BUTTON_INSTALL_APK")}")
+        self.btn_install_wiz.setText(f"📥 {c.t('UI_BUTTON_INSTALL_APK')}")
         accent = c.THEME_COLOR_MAP.get(self.app.config.get(c.CONFIG_KEY_COLOR_THEME, "blue"), "#1f6aa5")
         self.btn_install_wiz.setStyleSheet(f"background-color: {accent}; color: white; font-size: 18px; font-weight: bold; border-radius: 12px;")
 
@@ -553,4 +591,21 @@ class SetupWizard(QDialog):
                 background-color: transparent; border: none; color: {p['muted']}; text-decoration: underline; 
             }}
             QPushButton#FlatButton:hover {{ color: {p['flat_hover']}; }}
+            QComboBox {{
+                background-color: {p['view_bg']};
+                color: {p['view_text']};
+                border: 1px solid {p['border']};
+                border-radius: 8px;
+                padding: 6px 10px;
+                min-height: 22px;
+            }}
+            QComboBox:hover {{ border-color: {accent}; }}
+            QComboBox QAbstractItemView {{
+                background-color: {p['view_bg']};
+                color: {p['view_text']};
+                border: 1px solid {p['border']};
+                selection-background-color: {accent};
+                selection-color: {btn_text};
+            }}
+            QCheckBox {{ color: {p['text']}; spacing: 8px; }}
         """)
