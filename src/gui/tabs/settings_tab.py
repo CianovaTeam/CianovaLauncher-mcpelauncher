@@ -2993,14 +2993,14 @@ class SettingsTab(QWidget):
         # ── Launch Page Container ──
         # Remove layout-level top-alignment constraint so the 2-column grid expands vertically
         self.scroll_layout.setAlignment(Qt.Alignment())
-        self.scroll_layout.setContentsMargins(4, 2, 8, 4)
-        self.scroll_layout.setSpacing(8)
+        self.scroll_layout.setContentsMargins(4, 2, 8, 8)
+        self.scroll_layout.setSpacing(12)
 
         # 1. Top Section Header (clean, no slogan, subtitle)
         launch_header = QFrame()
         launch_header.setObjectName("LaunchHeaderFrame")
         launch_header_layout = QHBoxLayout(launch_header)
-        launch_header_layout.setContentsMargins(4, 0, 4, 4)
+        launch_header_layout.setContentsMargins(4, 0, 4, 8)
         launch_header_layout.setSpacing(10)
 
         header_text_col = QVBoxLayout()
@@ -3046,8 +3046,8 @@ class SettingsTab(QWidget):
             parent=self
         )
         self.card_bin_paths.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.card_bin_paths._main_layout.setContentsMargins(18, 10, 18, 10)
-        self.card_bin_paths._main_layout.setSpacing(6)
+        self.card_bin_paths._main_layout.setContentsMargins(18, 14, 18, 14)
+        self.card_bin_paths._main_layout.setSpacing(10)
         self._groups["UI_LABEL_BINARY_PATHS"] = self.card_bin_paths
 
         # Mode selector integrated in card_bin_paths header (ctrl_layout)
@@ -3092,8 +3092,8 @@ class SettingsTab(QWidget):
         self.binary_rows_container.setStyleSheet("background: transparent;")
         self.binary_rows_container.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         bin_rows_layout = QVBoxLayout(self.binary_rows_container)
-        bin_rows_layout.setContentsMargins(0, 2, 0, 0)
-        bin_rows_layout.setSpacing(0)
+        bin_rows_layout.setContentsMargins(0, 4, 0, 4)
+        bin_rows_layout.setSpacing(6)
 
         self.inputs = {}
         self._binary_labels_map = {}
@@ -3119,8 +3119,9 @@ class SettingsTab(QWidget):
             row_widget = QWidget()
             row_widget.setStyleSheet("background: transparent;")
             row_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+            row_widget.setMinimumHeight(38)
             row_layout = QHBoxLayout(row_widget)
-            row_layout.setContentsMargins(0, 1, 0, 1)
+            row_layout.setContentsMargins(0, 3, 0, 3)
             row_layout.setSpacing(8)
             row_layout.setAlignment(Qt.AlignVCenter)
 
@@ -3200,7 +3201,7 @@ class SettingsTab(QWidget):
         self.launch_right_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         self.launch_right_col = QVBoxLayout(self.launch_right_widget)
         self.launch_right_col.setContentsMargins(0, 0, 0, 0)
-        self.launch_right_col.setSpacing(6)
+        self.launch_right_col.setSpacing(10)
         self.launch_grid.addWidget(self.launch_right_widget, 48)
 
         # Card 2 (Top Right): Carpeta de Binarios (auto-resolución)
@@ -3213,8 +3214,8 @@ class SettingsTab(QWidget):
             parent=self
         )
         self.card_bin_folder.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        self.card_bin_folder.setMinimumHeight(68)
-        self.card_bin_folder._main_layout.setContentsMargins(16, 6, 16, 6)
+        self.card_bin_folder.setMinimumHeight(74)
+        self.card_bin_folder._main_layout.setContentsMargins(16, 10, 16, 10)
         self._groups["UI_LABEL_BIN_FOLDER"] = self.card_bin_folder
         self.binfolder_group = self.card_bin_folder
 
@@ -3257,8 +3258,8 @@ class SettingsTab(QWidget):
             parent=self
         )
         self.card_libs.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        self.card_libs.setMinimumHeight(76)
-        self.card_libs._main_layout.setContentsMargins(16, 6, 16, 6)
+        self.card_libs.setMinimumHeight(82)
+        self.card_libs._main_layout.setContentsMargins(16, 10, 16, 10)
         self._groups["UI_LABEL_MC_LIBS_PATH"] = self.card_libs
         self.libs_group = self.card_libs
 
@@ -3329,8 +3330,8 @@ class SettingsTab(QWidget):
             parent=self
         )
         self.card_graphics.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.card_graphics._main_layout.setContentsMargins(16, 8, 16, 8)
-        self.card_graphics._main_layout.setSpacing(2)
+        self.card_graphics._main_layout.setContentsMargins(16, 12, 16, 12)
+        self.card_graphics._main_layout.setSpacing(8)
         self._groups["UI_GC_GRAPHICS"] = self.card_graphics
 
         # Custom args row
@@ -3389,7 +3390,7 @@ class SettingsTab(QWidget):
         self.perf_checkboxes_container.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         perf_layout = QVBoxLayout(self.perf_checkboxes_container)
         perf_layout.setContentsMargins(0, 4, 0, 4)
-        perf_layout.setSpacing(0)
+        perf_layout.setSpacing(6)
 
         self._perf_checkboxes_map = []
         checkboxes_data = [
@@ -3408,8 +3409,9 @@ class SettingsTab(QWidget):
             row_w = QWidget()
             row_w.setStyleSheet("background: transparent;")
             row_w.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+            row_w.setMinimumHeight(32)
             row = QHBoxLayout(row_w)
-            row.setContentsMargins(0, 1, 0, 1)
+            row.setContentsMargins(0, 3, 0, 3)
             row.setSpacing(6)
             row.setAlignment(Qt.AlignVCenter)
             cb = QCheckBox(label)
