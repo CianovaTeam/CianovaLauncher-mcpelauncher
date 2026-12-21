@@ -686,7 +686,7 @@ class ModDBCardWidget(QFrame):
             self.parent_tab.install_moddb_mod(mod_name)
 
     def _open_github(self):
-        url = self.mod_entry.get("url", "https://github.com/Leimsoto/mcpelauncher-updates" if self.is_drm_card else "")
+        url = self.mod_entry.get("url", "https://github.com/CianovaTeam/mcpelauncher-updates" if self.is_drm_card else "")
         if url:
             QDesktopServices.openUrl(QUrl(url))
 
@@ -1291,7 +1291,7 @@ class ModsTab(QWidget):
             drm_entry = {
                 "name": "mcpelauncher-updates",
                 "description": c.t("UI_MODS_DRM_DESC"),
-                "url": "https://github.com/Leimsoto/mcpelauncher-updates"
+                "url": "https://github.com/CianovaTeam/mcpelauncher-updates"
             }
             if not query or query in "mcpelauncher-updates" or query in "drm":
                 drm_card = ModDBCardWidget(drm_entry, app=self.app, parent_tab=self, is_drm_card=True)

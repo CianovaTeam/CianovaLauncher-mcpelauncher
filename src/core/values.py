@@ -20,3 +20,8 @@ MODE_INSTALL_FLATPAK = "flatpak_custom"
 STYLE_LIST = "list"
 STYLE_GRID = "grid"
 STYLE_COLUMNS = "columns"
+
+# ── DRM mod (mcpelauncher-updates) ──────────
+DRM_MOD_REPO = "CianovaTeam/mcpelauncher-updates"
+DRM_MOD_RELEASES_URL = f"https://github.com/{DRM_MOD_REPO}/releases"
+DRM_MOD_LATEST_RELEASE_API = f"https://api.github.com/repos/{DRM_MOD_REPO}/releases/latest"

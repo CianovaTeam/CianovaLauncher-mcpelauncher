@@ -84,7 +84,7 @@ CianovaLauncher-mcpelauncher/
 | `install_ops.py` | `SleekVersionCard` (drag & drop D&D), `detect_installation`, delegates a otros módulos |
 | `google_integration.py` | Sesión Google Play, `download_and_install_google`, `QProcess`-based download |
 | `addon_manager.py` | Scan de mods `.so`, launch-state por mod, instalar/habilitar/deshabilitar |
-| `moddb_service.py` | Fetch + caché local de `moddb.json`; workers Qt `ModDBFetchWorker`, `ModInstallWorker` |
+| `moddb_service.py` | Fetch + caché local de `moddb.json`; workers Qt `ModDBFetchWorker`, `ModInstallWorker`, `DRMInstallWorker` |
 | `profiles.py` | Sistema de perfiles con **symlinks** (`games/ → profiles/{name}/games/`) |
 | `hardware.py` | CPU flags (`/proc/cpuinfo`), OpenGL ES version (`glxinfo`), rango de compatibilidad |
 | `discord_rpc.py` | `DiscordRPC` — thread separado, `pypresence`, idle/playing states |
@@ -370,7 +370,7 @@ Las versiones MC ≥ 1.21.30 instaladas desde Google Play requieren el mod DRM (
 
 1. Al seleccionar versión: comprueba `install_source` (`.install_source` metadata)
 2. Si `google_play` y DRM faltante: bloquea lanzamiento y ofrece instalar
-3. `install_drm_mod()`: descarga ZIP de [Leimsoto/mcpelauncher-updates](https://github.com/Leimsoto/mcpelauncher-updates), extrae a `mods/mcpelauncher-updates/{version}/{arch}/`
+3. `install_drm_mod()`: resuelve la última release vía API de GitHub de [CianovaTeam/mcpelauncher-updates](https://github.com/CianovaTeam/mcpelauncher-updates) (`DRMInstallWorker`), descarga y extrae en `mods/mcpelauncher-updates/{tag}/{arch}/`, eliminando versiones anteriores del mod
 4. `_ensure_drm_token()`: crea `mcpelauncher-updates-oss.pass` (bypass token)
 5. `_ensure_credential_helper()`: genera script bash `mcpelauncher-ui-qt` que lee `playdl.conf` y retorna credenciales en formato `CRED=email:token`
 

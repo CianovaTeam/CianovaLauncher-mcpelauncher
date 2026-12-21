@@ -22,17 +22,12 @@ from src.utils.process_utils import (
 )
 
 from .moddb_service import (
-    ModInstallWorker, ModDBFetchWorker, detect_architecture, get_mod_info,
-    find_asset_for_arch, get_cached_moddb,
+    ModInstallWorker, DRMInstallWorker, ModDBFetchWorker, detect_architecture,
+    get_mod_info, find_asset_for_arch, get_cached_moddb,
 )
 
-# Own build source — mod compiled from https://github.com/Leimsoto/mcpelauncher-updates (MIT)
+# Own build source — mod compiled from https://github.com/CianovaTeam/mcpelauncher-updates (MIT)
 # Release ZIP naming: mcpelauncher-updates-{arch}-release.zip  (arch: x86_64 | arm64)
-OWN_DRM_RELEASE_TAG = "v1.0.0"
-OWN_DRM_RELEASE_URL_TPL = (
-    "https://github.com/Leimsoto/mcpelauncher-updates/releases/download/"
-    "{tag}/mcpelauncher-updates-{arch}-release.zip"
-)
 OWN_DRM_ARCH_MAP = {
     "x86_64": "x86_64",
     "arm64-v8a": "arm64",
@@ -330,10 +325,11 @@ def _on_mod_install_error(app, mod_name, err_msg, on_done=None):
 
 
 def install_drm_mod(app, on_done=None):
-    """Downloads and installs the DRM mod in one click.
+    """Downloads and installs the latest DRM mod release in one click.
 
-    Build source: https://github.com/Leimsoto/mcpelauncher-updates
-    Uses the general ModInstallWorker from moddb_service.
+    Build source: https://github.com/CianovaTeam/mcpelauncher-updates
+    Resolves the latest published release (GitHub API) in a background
+    worker, downloads it, and removes any older installed version directory.
     """
     from src.gui.progress_dialog import ProgressDialog
 
@@ -374,17 +370,10 @@ def install_drm_mod(app, on_done=None):
                              c.t("UI_DRM_UNSUPPORTED_ARCH_MOD", arch=arch))
         return
 
-    download_url = OWN_DRM_RELEASE_URL_TPL.format(tag=OWN_DRM_RELEASE_TAG, arch=own_arch)
-    mod_ver = OWN_DRM_RELEASE_TAG
-    mod_ver_str = mod_ver
-    dest_dir = os.path.join(
-        app.active_path, c.MODS_DIR, "mcpelauncher-updates", mod_ver_str, arch
-    )
-
-    dialog = ProgressDialog(app, c.t("UI_DOWNLOADING_TITLE"), "Iniciando...")
+    dialog = ProgressDialog(app, c.t("UI_DOWNLOADING_TITLE"), c.t("UI_STARTING_MSG"))
     dialog.show()
 
-    worker = ModInstallWorker("mcpelauncher-updates", download_url, dest_dir)
+    worker = DRMInstallWorker(mods_base, own_arch)
     app._drm_worker = worker
     worker.progress.connect(lambda msg: dialog.set_message(msg))
     worker.finished.connect(lambda path: (

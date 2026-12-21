@@ -1,6 +1,7 @@
 import os
 import json
 import io
+import shutil
 import zipfile
 import urllib.request
 import urllib.error
@@ -23,6 +24,68 @@ def fetch_moddb():
     req = urllib.request.Request(MODDB_URL, headers={"User-Agent": "CianovaLauncher/3.2"})
     with urllib.request.urlopen(req, timeout=15) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+def fetch_latest_drm_release(arch):
+    """Return (tag, download_url) for the latest mcpelauncher-updates release.
+
+    Uses the GitHub releases API so the launcher always installs the newest
+    published build instead of a hardcoded tag.
+    """
+    req = urllib.request.Request(
+        c.DRM_MOD_LATEST_RELEASE_API,
+        headers={
+            "User-Agent": "CianovaLauncher/3.2",
+            "Accept": "application/vnd.github+json",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        release = json.loads(resp.read().decode("utf-8"))
+
+    tag = (release.get("tag_name") or "").strip()
+    if not tag:
+        raise ValueError("El release más reciente no tiene tag_name")
+
+    asset_name = f"mcpelauncher-updates-{arch}-release.zip"
+    for asset in release.get("assets", []):
+        if asset.get("name") == asset_name and asset.get("browser_download_url"):
+            return tag, asset["browser_download_url"]
+    raise ValueError(f"El release {tag} no incluye el archivo {asset_name}")
+
+
+def _download_url_bytes(url, timeout=120):
+    req = urllib.request.Request(url, headers={"User-Agent": "CianovaLauncher/3.2"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def _extract_mod_zip_bytes(data, dest_dir):
+    """Extract a mod ZIP into dest_dir and make native libraries executable."""
+    os.makedirs(dest_dir, exist_ok=True)
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        safe_extractall(zf, dest_dir)
+    for root, dirs, files in os.walk(dest_dir):
+        for f in files:
+            if f.endswith(".so"):
+                os.chmod(os.path.join(root, f), 0o755)
+
+
+def _cleanup_old_drm_versions(mods_base, keep_tag):
+    """Remove all installed DRM mod version directories except keep_tag."""
+    if not os.path.isdir(mods_base):
+        return
+    for entry in os.listdir(mods_base):
+        if entry == keep_tag:
+            continue
+        path = os.path.join(mods_base, entry)
+        try:
+            if os.path.isdir(path) and not os.path.islink(path):
+                shutil.rmtree(path)
+            else:
+                os.remove(path)
+            logger.info(f"Mod DRM: versión anterior eliminada: {path}")
+        except OSError as e:
+            logger.warning(f"No se pudo eliminar la versión anterior del mod DRM {path}: {e}")
 
 
 def get_cached_moddb(active_path):
@@ -133,27 +196,58 @@ class ModInstallWorker(QThread):
     def run(self):
         try:
             self.progress.emit(f"Descargando {self.mod_name}...")
-            req = urllib.request.Request(
-                self.download_url, headers={"User-Agent": "CianovaLauncher/3.2"}
-            )
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                data = resp.read()
+            data = _download_url_bytes(self.download_url)
 
             if not data:
-                self.error.emit("El archivo descargado está vacío")
+                self.error.emit(c.t("UI_DOWNLOAD_EMPTY"))
                 return
 
-            self.progress.emit("Extrayendo archivos...")
-            os.makedirs(self.dest_dir, exist_ok=True)
-            with zipfile.ZipFile(io.BytesIO(data)) as zf:
-                safe_extractall(zf, self.dest_dir)
-
-            for root, dirs, files in os.walk(self.dest_dir):
-                for f in files:
-                    if f.endswith(".so"):
-                        os.chmod(os.path.join(root, f), 0o755)
-
+            self.progress.emit(c.t("UI_STATUS_EXTRACTING"))
+            _extract_mod_zip_bytes(data, self.dest_dir)
             self.finished.emit(self.dest_dir)
+
+        except urllib.error.HTTPError as e:
+            self.error.emit(f"HTTP {e.code}: {e.reason}")
+        except urllib.error.URLError as e:
+            self.error.emit(f"Error de red: {e.reason}")
+        except Exception as e:
+            self.error.emit(str(e))
+
+
+class DRMInstallWorker(QThread):
+    """Resolve the latest mcpelauncher-updates release, download and install it.
+
+    Any previously installed version directory is removed after a successful
+    install so only the newest DRM mod is loaded when launching the game.
+    """
+    progress = Signal(str)
+    error = Signal(str)
+    finished = Signal(str)  # destination directory path
+
+    def __init__(self, mods_base, arch, parent=None):
+        super().__init__(parent)
+        self.mods_base = mods_base
+        self.arch = arch
+        self.release_tag = ""
+
+    def run(self):
+        try:
+            self.progress.emit(c.t("UI_DRM_CHECKING_LATEST"))
+            tag, download_url = fetch_latest_drm_release(self.arch)
+            self.release_tag = tag
+
+            self.progress.emit(c.t("UI_DRM_DOWNLOADING_LATEST", tag=tag))
+            data = _download_url_bytes(download_url)
+            if not data:
+                self.error.emit(c.t("UI_DOWNLOAD_EMPTY"))
+                return
+
+            dest_dir = os.path.join(self.mods_base, tag, self.arch)
+            self.progress.emit(c.t("UI_STATUS_EXTRACTING"))
+            _extract_mod_zip_bytes(data, dest_dir)
+            _cleanup_old_drm_versions(self.mods_base, tag)
+            logger.info(f"Mod DRM {tag} instalado en {dest_dir}")
+            self.finished.emit(dest_dir)
 
         except urllib.error.HTTPError as e:
             self.error.emit(f"HTTP {e.code}: {e.reason}")

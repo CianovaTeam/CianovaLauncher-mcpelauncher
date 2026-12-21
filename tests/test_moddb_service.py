@@ -150,3 +150,80 @@ class TestDetectArchitecture:
     def test_unknown_arch(self, monkeypatch):
         monkeypatch.setattr("platform.machine", lambda: "riscv64")
         assert m.detect_architecture() is None
+
+
+class _FakeResponse:
+    def __init__(self, payload):
+        self._data = json.dumps(payload).encode("utf-8")
+
+    def read(self):
+        return self._data
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class TestFetchLatestDrmRelease:
+    def test_returns_tag_and_arch_asset_url(self, monkeypatch):
+        payload = {
+            "tag_name": "v1.1.0",
+            "assets": [
+                {"name": "mcpelauncher-updates-arm64-release.zip",
+                 "browser_download_url": "https://example/arm64.zip"},
+                {"name": "mcpelauncher-updates-x86_64-release.zip",
+                 "browser_download_url": "https://example/x86_64.zip"},
+            ],
+        }
+        captured = {}
+
+        def fake_urlopen(req, timeout=15):
+            captured["url"] = req.full_url
+            return _FakeResponse(payload)
+
+        monkeypatch.setattr(m.urllib.request, "urlopen", fake_urlopen)
+        assert m.fetch_latest_drm_release("x86_64") == (
+            "v1.1.0", "https://example/x86_64.zip"
+        )
+        assert captured["url"] == c.DRM_MOD_LATEST_RELEASE_API
+
+    def test_missing_arch_asset_raises(self, monkeypatch):
+        payload = {
+            "tag_name": "v1.1.0",
+            "assets": [
+                {"name": "mcpelauncher-updates-arm64-release.zip",
+                 "browser_download_url": "https://example/arm64.zip"},
+            ],
+        }
+        monkeypatch.setattr(
+            m.urllib.request, "urlopen",
+            lambda req, timeout=15: _FakeResponse(payload),
+        )
+        with pytest.raises(ValueError, match="mcpelauncher-updates-x86_64-release.zip"):
+            m.fetch_latest_drm_release("x86_64")
+
+
+class TestDrmInstallHelpers:
+    def test_cleanup_keeps_only_latest_tag(self, tmp_path):
+        mods_base = tmp_path / "mcpelauncher-updates"
+        (mods_base / "v1.0.0" / "x86_64").mkdir(parents=True)
+        (mods_base / "v1.0.0" / "x86_64" / "libmcpelauncher-updates.so").write_bytes(b"old")
+        (mods_base / "v1.1.0" / "x86_64").mkdir(parents=True)
+        (mods_base / "stray.txt").write_text("x")
+        m._cleanup_old_drm_versions(str(mods_base), "v1.1.0")
+        assert os.listdir(mods_base) == ["v1.1.0"]
+
+    def test_extract_sets_so_executable(self, tmp_path):
+        import zipfile
+        buf = tmp_path / "mod.zip"
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("libmcpelauncher-updates.so", b"\x7fELF")
+            zf.writestr("patches/NOTICE.md", "notice")
+        dest = tmp_path / "out"
+        m._extract_mod_zip_bytes(buf.read_bytes(), str(dest))
+        so = dest / "libmcpelauncher-updates.so"
+        assert so.is_file()
+        assert os.access(so, os.X_OK)
+        assert (dest / "patches" / "NOTICE.md").is_file()
