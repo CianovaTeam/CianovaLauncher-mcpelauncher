@@ -22,9 +22,10 @@ from src.utils.process_utils import (
 )
 
 from .moddb_service import (
-    ModInstallWorker, DRMInstallWorker, ModDBFetchWorker, detect_architecture,
-    get_mod_info, find_asset_for_arch, get_cached_moddb,
+    ModInstallWorker, DRMInstallWorker, ModDBFetchWorker,
+    detect_architecture, get_mod_info, find_asset_for_arch, get_cached_moddb,
 )
+from src.utils.versions import version_tuple
 
 # Own build source — mod compiled from https://github.com/CianovaTeam/mcpelauncher-updates (MIT)
 # Release ZIP naming: mcpelauncher-updates-{arch}-release.zip  (arch: x86_64 | arm64)
@@ -199,6 +200,34 @@ def get_drm_mod_status(app):
     return "missing"
 
 
+def get_installed_drm_version(app):
+    """Return the installed DRM mod version tag (folder name) or None.
+
+    The mod lives at ``mods/mcpelauncher-updates/<tag>/<arch>/``. Accepts the
+    active or disabled ``.so`` so a disabled mod still reports its version.
+    """
+    if not app.active_path:
+        return None
+    mods_base = os.path.join(app.active_path, c.MODS_DIR, "mcpelauncher-updates")
+    if not os.path.isdir(mods_base):
+        return None
+    for root, dirs, files in os.walk(mods_base):
+        if ("libmcpelauncher-updates.so" in files or
+                "libmcpelauncher-updates.so.disabled" in files):
+            rel = os.path.relpath(root, mods_base)
+            parts = rel.split(os.sep)
+            if parts and parts[0] not in (".", ""):
+                return parts[0]
+    return None
+
+
+def is_newer_drm_version(latest_tag, installed_tag):
+    """Return True if ``latest_tag`` is strictly newer than ``installed_tag``."""
+    if not latest_tag or not installed_tag:
+        return False
+    return version_tuple(latest_tag) > version_tuple(installed_tag)
+
+
 def _find_drm_mod_dir(app):
     """Find the deepest directory containing libmcpelauncher-updates.so.
 
@@ -324,12 +353,13 @@ def _on_mod_install_error(app, mod_name, err_msg, on_done=None):
         on_done()
 
 
-def install_drm_mod(app, on_done=None):
+def install_drm_mod(app, on_done=None, is_update=False):
     """Downloads and installs the latest DRM mod release in one click.
 
     Build source: https://github.com/CianovaTeam/mcpelauncher-updates
     Resolves the latest published release (GitHub API) in a background
     worker, downloads it, and removes any older installed version directory.
+    ``is_update`` skips the "already installed, reinstall?" confirmation.
     """
     from src.gui.progress_dialog import ProgressDialog
 
@@ -359,7 +389,7 @@ def install_drm_mod(app, on_done=None):
         for root, dirs, files in os.walk(mods_base)
     ) if os.path.isdir(mods_base) else False
 
-    if already_installed:
+    if already_installed and not is_update:
         if not messagebox.askyesno(app, c.t("UI_CONFIRM_TITLE"),
                                    c.t("UI_MOD_ALREADY_INSTALLED_REINSTALL", mod_name="mcpelauncher-updates")):
             return

@@ -257,6 +257,27 @@ class DRMInstallWorker(QThread):
             self.error.emit(str(e))
 
 
+class DRMUpdateCheckWorker(QThread):
+    """Resolve the latest published DRM mod release in the background."""
+    result = Signal(str, str)  # (tag, download_url)
+    error = Signal(str)
+
+    def __init__(self, arch, parent=None):
+        super().__init__(parent)
+        self.arch = arch
+
+    def run(self):
+        try:
+            tag, url = fetch_latest_drm_release(self.arch)
+            self.result.emit(tag, url)
+        except urllib.error.HTTPError as e:
+            self.error.emit(f"HTTP {e.code}: {e.reason}")
+        except urllib.error.URLError as e:
+            self.error.emit(f"Error de red: {e.reason}")
+        except Exception as e:
+            self.error.emit(str(e))
+
+
 class ModDBFetchWorker(QThread):
     """Background worker that fetches and caches moddb.json."""
     finished = Signal(list)

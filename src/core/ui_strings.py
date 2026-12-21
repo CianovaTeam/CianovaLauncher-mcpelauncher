@@ -985,6 +985,12 @@ UI_DRM_UNSUPPORTED_ARCH_MOD = "Arquitectura no soportada para este mod: {arch}"
 UI_MOD_ALREADY_INSTALLED_REINSTALL = "El mod {mod_name} ya está instalado.\n¿Reinstalar?"
 UI_DRM_CANNOT_LAUNCH_MSG = "No se puede iniciar Minecraft Bedrock {version}:\n\nEsta versión fue instalada desde Google Play y requiere obligatoriamente el mod DRM (mcpelauncher-updates) para ejecutarse.\n\nDebes instalar el mod desde la pestaña 'Mods' para poder jugar."
 UI_LAUNCH_ERROR_MSG = "Error al iniciar: {error}"
+UI_DRM_UPDATE_TITLE = "Actualización del Mod DRM"
+UI_DRM_UPDATE_AVAILABLE = "Hay una nueva versión del Mod DRM (mcpelauncher-updates) disponible.\n\nInstalada: {installed}\nDisponible: {latest}\n\n¿Deseas actualizarlo ahora?"
+UI_DRM_UPDATE_NOW = "Actualizar ahora"
+UI_DRM_UPDATE_LATER = "No actualizar"
+UI_MODS_DRM_UPDATE_TEXT = "Mod DRM activo — Actualización disponible: {latest} (instalada: {installed})"
+UI_MODS_DRM_UPDATE_BTN = "Actualizar"
 
 # --- Additional Core UI Actions & Tool Aliases ---
 UI_BUTTON_CLOSE_GAME = "Cerrar Juego"

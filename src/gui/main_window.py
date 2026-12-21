@@ -28,6 +28,7 @@ from src.gui.game_config_dialog import GameConfigDialog
 from src.core import app_logic
 from src.core.discord_rpc import DiscordRPC
 from src.core.update_checker import UpdateChecker, should_notify_hotfix
+from src.core.moddb_service import DRMUpdateCheckWorker, detect_architecture
 from src.core.news_service import NewsService, FILTER_NONE
 from src.core.news_workers import NewsIndexWorker
 from src.gui.tabs.play_tab import PlayTab
@@ -2263,6 +2264,10 @@ class CianovaLauncherApp(QMainWindow):
             t = getattr(self._update_checker, '_thread', None)
             if t and isinstance(t, QThread) and t.isRunning():
                 workers.append(t)
+        for attr in ('_drm_update_worker', '_drm_worker'):
+            w = getattr(self, attr, None)
+            if w and isinstance(w, QThread) and w.isRunning():
+                workers.append(w)
         if hasattr(self, 'play_tab') and self.play_tab:
             for subview_name in ['view_screenshots', 'view_worlds', 'view_packs', 'view_mods']:
                 subview = getattr(self.play_tab, subview_name, None)
@@ -2345,6 +2350,9 @@ class CianovaLauncherApp(QMainWindow):
             self._news_poll_timer.timeout.connect(self._check_news)
             self._news_poll_timer.start()
 
+        # DRM mod update check (runs in a worker thread, never blocks the UI).
+        QTimer.singleShot(5500, self._check_drm_mod_update)
+
     def _check_remote_update(self):
         """Fetch version.json from GitHub Pages and notify if a newer version exists."""
         if is_dev_build(c.VERSION_LAUNCHER):
@@ -2388,6 +2396,75 @@ class CianovaLauncherApp(QMainWindow):
     def _open_update_page(self):
         """Open the official download page (used by the update/hotfix dialogs)."""
         QDesktopServices.openUrl(QUrl(c.UPDATE_PAGE_URL))
+
+    # ── DRM mod (mcpelauncher-updates) ─────────────────────────────────────
+
+    def _check_drm_mod_update(self):
+        """Ask GitHub for the latest DRM mod release and notify if outdated."""
+        if not getattr(self, "active_path", None):
+            return
+        installed_tag = self.logic.get_installed_drm_version(self)
+        if not installed_tag:
+            return
+
+        worker = getattr(self, "_drm_update_worker", None)
+        if worker is not None and isinstance(worker, QThread) and worker.isRunning():
+            return
+
+        arch = detect_architecture()
+        own_arch = self.logic.OWN_DRM_ARCH_MAP.get(arch) if arch else None
+        if not own_arch:
+            return
+
+        self._drm_update_worker = DRMUpdateCheckWorker(own_arch, parent=self)
+        self._drm_update_worker.result.connect(self._on_drm_update_checked)
+        self._drm_update_worker.error.connect(self._on_drm_update_check_error)
+        self._drm_update_worker.start()
+
+    def _on_drm_update_check_error(self, error):
+        logger.warning(f"No se pudo comprobar actualización del Mod DRM: {error}")
+
+    def _on_drm_update_checked(self, tag, download_url):
+        logger.info(f"Última versión del Mod DRM: {tag}")
+        self._drm_latest_tag = tag
+        self._refresh_mods_tab_drm()
+
+        installed_tag = self.logic.get_installed_drm_version(self)
+        if not installed_tag or not self.logic.is_newer_drm_version(tag, installed_tag):
+            return
+
+        if tag == self.config.get(c.CONFIG_KEY_DRM_UPDATE_IGNORE, ""):
+            return
+
+        options = [c.t("UI_DRM_UPDATE_NOW"), c.t("UI_DRM_UPDATE_LATER")]
+        dialog = messagebox.CustomDialog(
+            self,
+            c.t("UI_DRM_UPDATE_TITLE"),
+            c.t("UI_DRM_UPDATE_AVAILABLE", installed=installed_tag, latest=tag),
+            icon_type="info",
+            options=options,
+        )
+        dialog.exec()
+        if dialog.result_value == options[0]:
+            self.logic.install_drm_mod(
+                self, on_done=self._on_drm_update_install_done, is_update=True
+            )
+        elif dialog.result_value == options[1]:
+            self.config_manager.set(c.CONFIG_KEY_DRM_UPDATE_IGNORE, tag)
+
+    def _on_drm_update_install_done(self):
+        self._drm_latest_tag = None
+        self._refresh_mods_tab_drm()
+        play_tab = getattr(self, "play_tab", None)
+        mods_tab = getattr(play_tab, "view_mods", None) if play_tab else None
+        if mods_tab is not None and hasattr(mods_tab, "load_mods"):
+            mods_tab.load_mods()
+
+    def _refresh_mods_tab_drm(self):
+        play_tab = getattr(self, "play_tab", None)
+        mods_tab = getattr(play_tab, "view_mods", None) if play_tab else None
+        if mods_tab is not None and hasattr(mods_tab, "update_drm_card"):
+            mods_tab.update_drm_card()
 
     # ── News feed ──────────────────────────────────────────────────────────
 

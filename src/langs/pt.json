@@ -1072,5 +1072,11 @@
     "UI_WORLD_EXPORTED_SUCCESS": "Mundo exportado para: {path}",
     "UI_YES": "Sim",
     "UI_ZINK_CHECKBOX": "Usar Driver Zink (MESA_LOADER_DRIVER_OVERRIDE=zink)",
-    "UI_ZINK_TOOLTIP": "Utiliza a camada de compatibilidade Zink para executar OpenGL sobre Vulkan. Recomendado si tiver erros gráficos ('signal 6' ou cintilação) com os drivers nativos da Nvidia em Flatpak."
+    "UI_ZINK_TOOLTIP": "Utiliza a camada de compatibilidade Zink para executar OpenGL sobre Vulkan. Recomendado si tiver erros gráficos ('signal 6' ou cintilação) com os drivers nativos da Nvidia em Flatpak.",
+    "UI_DRM_UPDATE_TITLE": "Atualização do Mod DRM",
+    "UI_DRM_UPDATE_AVAILABLE": "Uma nova versão do Mod DRM (mcpelauncher-updates) está disponível.\n\nInstalada: {installed}\nDisponível: {latest}\n\nDesejas atualizá-lo agora?",
+    "UI_DRM_UPDATE_NOW": "Atualizar agora",
+    "UI_DRM_UPDATE_LATER": "Agora não",
+    "UI_MODS_DRM_UPDATE_TEXT": "Mod DRM ativo — Atualização disponível: {latest} (instalada: {installed})",
+    "UI_MODS_DRM_UPDATE_BTN": "Atualizar"
 }

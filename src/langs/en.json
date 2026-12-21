@@ -1072,5 +1072,11 @@
     "UI_WORLD_EXPORTED_SUCCESS": "World exported to: {path}",
     "UI_YES": "Yes",
     "UI_ZINK_CHECKBOX": "Use Driver Zink (MESA_LOADER_DRIVER_OVERRIDE=zink)",
-    "UI_ZINK_TOOLTIP": "Uses the Zink compatibility layer to run OpenGL over Vulkan. Recommended if you experience graphical errors ('signal 6' or flickering) with native Nvidia drivers in Flatpak."
+    "UI_ZINK_TOOLTIP": "Uses the Zink compatibility layer to run OpenGL over Vulkan. Recommended if you experience graphical errors ('signal 6' or flickering) with native Nvidia drivers in Flatpak.",
+    "UI_DRM_UPDATE_TITLE": "DRM Mod Update",
+    "UI_DRM_UPDATE_AVAILABLE": "A new version of the DRM Mod (mcpelauncher-updates) is available.\n\nInstalled: {installed}\nAvailable: {latest}\n\nDo you want to update it now?",
+    "UI_DRM_UPDATE_NOW": "Update now",
+    "UI_DRM_UPDATE_LATER": "Not now",
+    "UI_MODS_DRM_UPDATE_TEXT": "DRM Mod active — Update available: {latest} (installed: {installed})",
+    "UI_MODS_DRM_UPDATE_BTN": "Update"
 }

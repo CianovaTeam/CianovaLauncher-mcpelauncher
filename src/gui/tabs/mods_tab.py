@@ -973,9 +973,27 @@ class ModsTab(QWidget):
     def _on_tab_changed(self, index):
         self.tab_stack.setCurrentIndex(index)
 
+    def _drm_update_available(self):
+        """Return (installed_tag, latest_tag) if a newer DRM mod is available."""
+        if not self.app or not hasattr(self.app, "logic"):
+            return None
+        latest = getattr(self.app, "_drm_latest_tag", None)
+        if not latest:
+            return None
+        installed = self.app.logic.get_installed_drm_version(self.app)
+        if not self.app.logic.is_newer_drm_version(latest, installed):
+            return None
+        return installed, latest
+
     def _on_drm_action_clicked(self):
         """Handle DRM strip button click."""
         drm_status = self.app.logic.get_drm_mod_status(self.app) if hasattr(self.app, "logic") else "missing"
+
+        if drm_status == "installed" and self._drm_update_available():
+            self.app.logic.install_drm_mod(
+                self.app, on_done=self.load_mods, is_update=True
+            )
+            return
 
         if drm_status == "missing":
             self._install_drm_mod_flow()
@@ -1176,28 +1194,60 @@ class ModsTab(QWidget):
             self.lbl_drm_icon.setPixmap(pix)
 
         if drm_status == "installed":
-            self.strip_drm.setStyleSheet(f"""
-                QFrame#DRMStrip {{
-                    background-color: rgba(16, 185, 129, 0.08);
-                    border: 1px solid rgba(16, 185, 129, 0.20);
-                    border-radius: 8px;
-                }}
-            """)
-            self.lbl_drm_text.setText(c.t("UI_MODS_DRM_ACTIVE_TEXT"))
-            self.lbl_drm_text.setStyleSheet(f"font-size: 11px; color: {'#10b981' if is_dark else '#059669'};")
-            self.btn_drm_action.setText(c.t("UI_MODS_STATUS_ACTIVE"))
-            self.btn_drm_action.setEnabled(False)
-            self.btn_drm_action.setStyleSheet("""
-                QPushButton {
-                    background: rgba(16, 185, 129, 0.15);
-                    color: #10b981;
-                    border: 1px solid rgba(16, 185, 129, 0.30);
-                    border-radius: 5px;
-                    font-size: 11px;
-                    font-weight: 600;
-                    padding: 0 10px;
-                }
-            """)
+            update = self._drm_update_available()
+            if update:
+                installed_tag, latest_tag = update
+                self.strip_drm.setStyleSheet("""
+                    QFrame#DRMStrip {
+                        background-color: rgba(245, 158, 11, 0.08);
+                        border: 1px solid rgba(245, 158, 11, 0.25);
+                        border-radius: 8px;
+                    }
+                """)
+                self.lbl_drm_text.setText(c.t(
+                    "UI_MODS_DRM_UPDATE_TEXT",
+                    latest=latest_tag, installed=installed_tag,
+                ))
+                self.lbl_drm_text.setStyleSheet(f"font-size: 11px; color: {'#f59e0b' if is_dark else '#d97706'};")
+                self.btn_drm_action.setText(c.t("UI_MODS_DRM_UPDATE_BTN"))
+                self.btn_drm_action.setEnabled(True)
+                self.btn_drm_action.setStyleSheet("""
+                    QPushButton {
+                        background-color: #f59e0b;
+                        color: #ffffff;
+                        border: none;
+                        border-radius: 5px;
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 0 10px;
+                    }
+                    QPushButton:hover {
+                        background-color: #d97706;
+                    }
+                """)
+            else:
+                self.strip_drm.setStyleSheet(f"""
+                    QFrame#DRMStrip {{
+                        background-color: rgba(16, 185, 129, 0.08);
+                        border: 1px solid rgba(16, 185, 129, 0.20);
+                        border-radius: 8px;
+                    }}
+                """)
+                self.lbl_drm_text.setText(c.t("UI_MODS_DRM_ACTIVE_TEXT"))
+                self.lbl_drm_text.setStyleSheet(f"font-size: 11px; color: {'#10b981' if is_dark else '#059669'};")
+                self.btn_drm_action.setText(c.t("UI_MODS_STATUS_ACTIVE"))
+                self.btn_drm_action.setEnabled(False)
+                self.btn_drm_action.setStyleSheet("""
+                    QPushButton {
+                        background: rgba(16, 185, 129, 0.15);
+                        color: #10b981;
+                        border: 1px solid rgba(16, 185, 129, 0.30);
+                        border-radius: 5px;
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 0 10px;
+                    }
+                """)
         elif drm_status == "disabled":
             self.strip_drm.setStyleSheet(f"""
                 QFrame#DRMStrip {{
