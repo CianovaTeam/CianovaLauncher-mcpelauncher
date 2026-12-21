@@ -1,21 +1,31 @@
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel,
-                             QLineEdit, QPushButton, QFrame, QTabWidget, QScrollArea, QWidget, QSlider, QCheckBox, QComboBox, QTextEdit)
+                             QLineEdit, QPushButton, QFrame, QTabWidget, QScrollArea,
+                             QWidget, QSlider, QCheckBox, QComboBox, QSizePolicy,
+                             QTextEdit)
 from PySide6.QtCore import Qt
 import os
 from src.gui import custom_dialogs as messagebox
 from src.gui.custom_dialogs import _find_theme
+from src.gui.dialog_theme import build_dialog_palette, build_dialog_qss
 from src import constants as c
+
 
 class GameConfigDialog(QDialog):
     """Dialog for editing Minecraft options.txt through a visual UI or raw text editor."""
+
     def __init__(self, parent):
         super().__init__(parent)
         self.parent_app = parent
         self.setWindowTitle(c.t("UI_GAME_CONFIG_TITLE"))
-        self.resize(650, 700)
+        self.setObjectName("GameConfigDialog")
+        self.resize(680, 760)
+        self.setMinimumSize(560, 600)
+        self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
 
         mode, self.accent = _find_theme(parent)
         self.light = mode != "Dark"
+        self._palette = build_dialog_palette(mode, self.accent)
+        self._section_layout = None
 
         self.options_path = os.path.join(self.parent_app.active_path, c.MINECRAFT_PE_DIR_ALT, c.OPTIONS_FILE)
         self.options_data = {}
@@ -23,13 +33,40 @@ class GameConfigDialog(QDialog):
         self.setup_ui()
         self.load_options()
 
+    # ───────────────────────── UI Build ─────────────────────────
+
     def setup_ui(self):
         """Build the dialog with a tabbed interface (visual + raw editor)."""
         self.main_layout = QVBoxLayout(self)
-        self.main_layout.setContentsMargins(10, 10, 10, 10)
+        self.main_layout.setContentsMargins(0, 0, 0, 0)
+        self.main_layout.setSpacing(0)
 
+        header = QFrame()
+        header.setObjectName("DialogHeader")
+        hl = QVBoxLayout(header)
+        hl.setContentsMargins(28, 16, 28, 14)
+        hl.setSpacing(4)
+
+        title = QLabel(c.t("UI_GAME_CONFIG_TITLE"))
+        title.setObjectName("DialogTitle")
+        hl.addWidget(title)
+
+        path_lbl = QLabel(self.options_path)
+        path_lbl.setObjectName("PageSubtitle")
+        path_lbl.setWordWrap(True)
+        path_lbl.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        path_lbl.setToolTip(self.options_path)
+        hl.addWidget(path_lbl)
+        self.main_layout.addWidget(header)
+
+        content = QWidget()
+        cl = QVBoxLayout(content)
+        cl.setContentsMargins(24, 16, 24, 16)
+        cl.setSpacing(0)
         self.tab_widget = QTabWidget()
-        self.main_layout.addWidget(self.tab_widget)
+        self.tab_widget.setObjectName("ConfigTabs")
+        cl.addWidget(self.tab_widget)
+        self.main_layout.addWidget(content, 1)
 
         # Tabs
         self.tab_visual = QWidget()
@@ -40,130 +77,90 @@ class GameConfigDialog(QDialog):
         self.setup_visual_tab()
         self.setup_editor_tab()
 
+        footer = QFrame()
+        footer.setObjectName("DialogFooter")
+        footer.setFixedHeight(76)
+        fl = QHBoxLayout(footer)
+        fl.setContentsMargins(28, 0, 28, 0)
+        fl.setSpacing(12)
+        fl.addStretch()
+
+        self.btn_close = QPushButton(c.t("UI_BUTTON_CLOSE"))
+        self.btn_close.setObjectName("SecondaryButton")
+        self.btn_close.setMinimumSize(120, 38)
+        self.btn_close.setCursor(Qt.PointingHandCursor)
+        self.btn_close.clicked.connect(self.reject)
+        fl.addWidget(self.btn_close)
+
+        self.btn_save = QPushButton(c.t("UI_BUTTON_SAVE_SETTINGS"))
+        self.btn_save.setObjectName("ActionButton")
+        self.btn_save.setMinimumSize(170, 38)
+        self.btn_save.setCursor(Qt.PointingHandCursor)
+        self.btn_save.clicked.connect(self._save_current_tab)
+        fl.addWidget(self.btn_save)
+        self.main_layout.addWidget(footer)
+
+        self.tab_widget.currentChanged.connect(self._on_tab_changed)
         self._apply_theme()
+
+    def _on_tab_changed(self, index):
+        if index == 1:
+            self.btn_save.setText(c.t("UI_BUTTON_SAVE_FILE"))
+            self.btn_save.setMinimumWidth(140)
+        else:
+            self.btn_save.setText(c.t("UI_BUTTON_SAVE_SETTINGS"))
+            self.btn_save.setMinimumWidth(170)
+
+    def _save_current_tab(self):
+        self.save_options(self.tab_widget.currentIndex() == 1)
 
     def _apply_theme(self):
         """Apply theme-aware styling to the dialog and all its child widgets."""
-        bg = "#f0f2f5" if self.light else "#121316"
-        text = "#1a1a1a" if self.light else "#e5e7eb"
-        muted = "#4b5563" if self.light else "#9aa0a6"
-        input_bg = "#ffffff" if self.light else "#0d0e11"
-        input_hover = "#e4e7ec" if self.light else "#1b1d22"
-        input_border = "rgba(0, 0, 0, 0.18)" if self.light else "rgba(255, 255, 255, 0.14)"
-        panel_bg = "#ffffff" if self.light else "#1b1d22"
-
-        self.tab_widget.setStyleSheet(f"""
-            QTabWidget::pane {{ border: 1px solid {input_border}; border-radius: 6px; background-color: {panel_bg}; }}
-            QTabBar::tab {{
-                background-color: {input_bg}; color: {muted};
-                padding: 6px 14px; border-top-left-radius: 6px; border-top-right-radius: 6px;
-                border: 1px solid {input_border}; border-bottom: none;
+        qss = build_dialog_qss(self._palette)
+        qss += f"""
+            QTextEdit#CodeEditor {{
+                font-family: 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', monospace;
+                font-size: 12.5px;
+                padding: 10px;
+                border-radius: 10px;
             }}
-            QTabBar::tab:selected {{ background-color: {self.accent}; color: white; }}
-            QTabBar::tab:hover:!selected {{ background-color: {input_hover}; }}
-        """)
-
-        # Fresh stylesheet (not appended: appending would grow the QSS string
-        # on every re-application).
-        self.setStyleSheet(f"""
-            QDialog {{
-                background-color: {bg};
-                color: {text};
-            }}
-            QLabel {{ color: {text}; background: transparent; }}
-            QLabel#HeaderLabel {{
-                color: {self.accent}; font-size: 14px; font-weight: bold;
-            }}
-            QFrame {{ border: none; }}
-            QSlider {{
-                min-height: 22px;
-            }}
-            QSlider::groove:horizontal {{
-                background: {input_border}; height: 6px; border-radius: 3px;
-            }}
-            QSlider::sub-page:horizontal {{ background: {self.accent}; border-radius: 3px; }}
-            QSlider::handle:horizontal {{
-                background: {self.accent}; width: 16px; height: 16px;
-                margin: -5px 0; border-radius: 8px;
-            }}
-            QLineEdit {{
-                background-color: {input_bg}; color: {text};
-                border: 1px solid {input_border}; border-radius: 6px;
-                padding: 5px 8px;
-            }}
-            QLineEdit:focus {{ border: 1px solid {self.accent}; }}
-            QComboBox {{
-                background-color: {input_bg}; color: {text};
-                border: 1px solid {input_border}; border-radius: 6px;
-                padding: 4px 10px;
-                background-clip: padding-box;
-            }}
-            QComboBox:hover {{ border: 1px solid {self.accent}; }}
-            QComboBox::drop-down {{ border: none; width: 24px; background: transparent; }}
-            QComboBox QAbstractItemView {{
-                background-color: {input_bg}; color: {text};
-                selection-background-color: {self.accent}; selection-color: white;
-                border: 1px solid {input_border}; border-radius: 4px;
-            }}
-            QCheckBox {{ color: {text}; spacing: 8px; background: transparent; }}
-            QCheckBox::indicator {{ width: 18px; height: 18px; }}
-            QPushButton {{
-                background-color: {input_bg}; color: {text};
-                border: 1px solid {input_border}; border-radius: 6px;
-                padding: 6px 14px; font-weight: bold;
-            }}
-            QPushButton:hover {{ border: 1px solid {self.accent}; }}
-            QPushButton#ActionButton {{ background-color: {self.accent}; color: white; }}
-            QPushButton#ActionButton:hover {{ background-color: {self.accent}dd; }}
-            QTextEdit {{
-                background-color: {input_bg}; color: {text};
-                border: 1px solid {input_border}; border-radius: 6px;
-                font-family: 'Courier New'; font-size: 13px;
-            }}
-            QScrollArea {{ background: transparent; border: none; }}
-            QScrollArea > QWidget > QWidget {{ background: transparent; }}
-        """)
-
-        self.text_editor.setStyleSheet(f"""
-            font-family: 'Courier New'; font-size: 13px;
-            background-color: {input_bg}; color: {text}; border: 1px solid {input_border}; border-radius: 6px;
-        """)
+        """
+        self.setStyleSheet(qss)
 
     def setup_editor_tab(self):
-        """Set up the raw text editor tab with a QTextEdit and save button."""
+        """Set up the raw text editor tab with a QTextEdit."""
         layout = QVBoxLayout(self.tab_editor)
+        layout.setContentsMargins(0, 12, 0, 0)
+        layout.setSpacing(0)
         self.text_editor = QTextEdit()
-        self.text_editor.setStyleSheet("font-family: 'Courier New'; font-size: 13px;")
+        self.text_editor.setObjectName("CodeEditor")
+        self.text_editor.setAcceptRichText(False)
         layout.addWidget(self.text_editor)
-
-        btn_save = QPushButton(c.t("UI_BUTTON_SAVE_FILE"))
-        btn_save.setFixedHeight(c.BTN_HEIGHT)
-        btn_save.setCursor(Qt.PointingHandCursor)
-        btn_save.clicked.connect(lambda: self.save_options(True))
-        btn_save.setStyleSheet(f"background-color: {self.accent}; color: white; font-weight: bold; border: none; border-radius: 6px; padding: 0 16px;")
-        layout.addWidget(btn_save)
 
     def setup_visual_tab(self):
         """Set up the visual editor tab with categorized sliders, checkboxes, and combos."""
         layout = QVBoxLayout(self.tab_visual)
+        layout.setContentsMargins(0, 12, 0, 0)
+        layout.setSpacing(0)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
-        scroll.setStyleSheet("QScrollArea { background: transparent; }")
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 
         self.scroll_content = QWidget()
         self.scroll_layout = QVBoxLayout(self.scroll_content)
+        self.scroll_layout.setContentsMargins(0, 0, 6, 0)
+        self.scroll_layout.setSpacing(14)
         self.scroll_layout.setAlignment(Qt.AlignTop)
         scroll.setWidget(self.scroll_content)
         layout.addWidget(scroll)
 
-        # Sections
         # Graphics
         self.create_section_label(c.t("UI_GC_GRAPHICS"))
         self.view_distance = self.create_slider_setting(c.t("UI_GC_VIEW_DISTANCE"), 4, 32)
         self.max_fps = self.create_entry_setting(c.t("UI_GC_MAX_FPS"))
         self.vsync = self.create_checkbox_setting(c.t("UI_GC_VSYNC"))
-        self.gamma = self.create_slider_setting(c.t("UI_GC_GAMMA"), 0, 100, is_float=True) # 0 to 1.0 scaled to 0-100
+        self.gamma = self.create_slider_setting(c.t("UI_GC_GAMMA"), 0, 100, is_float=True)  # 0 to 1.0 scaled to 0-100
         self.fullscreen = self.create_checkbox_setting(c.t("UI_GC_FULLSCREEN"))
         self.fancyskies = self.create_checkbox_setting(c.t("UI_GC_FANCY_SKIES"))
         self.smoothlighting = self.create_checkbox_setting(c.t("UI_GC_SMOOTH_LIGHTING"))
@@ -177,7 +174,7 @@ class GameConfigDialog(QDialog):
 
         # Controls
         self.create_section_label(c.t("UI_GC_CONTROLS"))
-        self.sensitivity = self.create_slider_setting(c.t("UI_GC_SENSITIVITY"), 1, 200, is_float=True) # 0.01 to 2.0 scaled
+        self.sensitivity = self.create_slider_setting(c.t("UI_GC_SENSITIVITY"), 1, 200, is_float=True)  # 0.01 to 2.0 scaled
         self.invert_mouse = self.create_checkbox_setting(c.t("UI_GC_INVERT_MOUSE"))
         self.autojump = self.create_checkbox_setting(c.t("UI_GC_AUTO_JUMP"))
         self.lefthanded = self.create_checkbox_setting(c.t("UI_GC_LEFT_HANDED"))
@@ -194,67 +191,103 @@ class GameConfigDialog(QDialog):
         self.xbox_visible = self.create_checkbox_setting(c.t("UI_GC_XBOX_VISIBLE"))
         self.autoupdate = self.create_checkbox_setting(c.t("UI_GC_AUTO_UPDATE"))
 
-        btn_save = QPushButton(c.t("UI_BUTTON_SAVE_SETTINGS"))
-        btn_save.setObjectName("ActionButton")
-        btn_save.setFixedHeight(40)
-        btn_save.clicked.connect(lambda: self.save_options(False))
-        self.scroll_layout.addWidget(btn_save)
+        self._section_layout = None
 
     def create_section_label(self, text):
-        """Add a section header label to the visual tab."""
+        """Create a card grouping the following setting rows."""
+        card = QFrame()
+        card.setObjectName("DialogCard")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setSpacing(4)
+
         lbl = QLabel(text)
-        lbl.setObjectName("HeaderLabel")
-        lbl.setStyleSheet("margin-top: 15px;")
-        self.scroll_layout.addWidget(lbl)
+        lbl.setObjectName("SectionTitle")
+        layout.addWidget(lbl)
+        self.scroll_layout.addWidget(card)
+        self._section_layout = layout
+        return card
+
+    def _add_row(self, widget):
+        row = QFrame()
+        row.setObjectName("SettingRow")
+        row.setMinimumHeight(42)
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(4, 2, 4, 2)
+        layout.setSpacing(12)
+        layout.addWidget(widget)
+        target = self._section_layout if self._section_layout is not None else self.scroll_layout
+        target.addWidget(row)
+        return row
+
+    def _setting_label(self, text):
+        lbl = QLabel(text)
+        lbl.setWordWrap(True)
+        lbl.setMinimumWidth(160)
+        lbl.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        return lbl
 
     def create_slider_setting(self, label, min_val, max_val, is_float=False):
         """Create a labeled horizontal slider with a value readout."""
-        f = QFrame()
-        l = QHBoxLayout(f)
-        l.addWidget(QLabel(label))
+        w = QWidget()
+        l = QHBoxLayout(w)
+        l.setContentsMargins(0, 0, 0, 0)
+        l.setSpacing(12)
+        l.addWidget(self._setting_label(label))
+
         s = QSlider(Qt.Horizontal)
         s.setRange(min_val, max_val)
+        s.setMinimumWidth(140)
         l.addWidget(s, 1)
+
         v = QLabel("0")
-        v.setFixedWidth(50)
+        v.setObjectName("MutedLabel")
+        v.setFixedWidth(52)
         v.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         l.addWidget(v)
 
         if is_float:
-            s.valueChanged.connect(lambda val: v.setText(f"{val/100:.2f}"))
+            s.valueChanged.connect(lambda val: v.setText(f"{val / 100:.2f}"))
         else:
             s.valueChanged.connect(lambda val: v.setText(str(val)))
 
-        self.scroll_layout.addWidget(f)
-        return (s, v, is_float)
+        self._add_row(w)
+        return s, v, is_float
 
     def create_checkbox_setting(self, label):
         """Create a labeled checkbox for boolean settings."""
         cb = QCheckBox(label)
-        self.scroll_layout.addWidget(cb)
+        self._add_row(cb)
         return cb
 
     def create_entry_setting(self, label):
         """Create a labeled text entry for string settings."""
-        f = QFrame()
-        l = QHBoxLayout(f)
-        l.addWidget(QLabel(label))
+        w = QWidget()
+        l = QHBoxLayout(w)
+        l.setContentsMargins(0, 0, 0, 0)
+        l.setSpacing(12)
+        l.addWidget(self._setting_label(label))
         e = QLineEdit()
-        e.setFixedWidth(150)
+        e.setFixedWidth(180)
         l.addWidget(e, 0, Qt.AlignRight)
-        self.scroll_layout.addWidget(f)
+        self._add_row(w)
         return e
 
     def create_combo_setting(self, label, options):
         """Create a labeled combo box for choice-based settings."""
-        f = QFrame()
-        l = QHBoxLayout(f)
-        l.addWidget(QLabel(label))
+        w = QWidget()
+        l = QHBoxLayout(w)
+        l.setContentsMargins(0, 0, 0, 0)
+        l.setSpacing(12)
+        l.addWidget(self._setting_label(label))
         cb = QComboBox()
         cb.addItems(options)
+        cb.setMinimumWidth(180)
         l.addWidget(cb, 0, Qt.AlignRight)
-        self.scroll_layout.addWidget(f)
+        self._add_row(w)
         return cb
+
+    # ───────────────────────── Data ─────────────────────────
 
     def load_options(self):
         """Read options.txt and populate the visual UI and text editor."""
@@ -266,6 +299,7 @@ class GameConfigDialog(QDialog):
                 content = f.read()
                 self.text_editor.setPlainText(content)
                 lines = content.splitlines()
+                self.options_data = {}
                 for line in lines:
                     if ":" in line:
                         key, val = line.split(":", 1)
@@ -337,7 +371,7 @@ class GameConfigDialog(QDialog):
         d["gfx_viewdistance"] = str(self.view_distance[0].value() * 16)
         d["gfx_max_framerate"] = self.max_fps.text()
         d["gfx_vsync"] = "1" if self.vsync.isChecked() else "0"
-        d["gfx_gamma"] = f"{self.gamma[0].value()/100:.6f}"
+        d["gfx_gamma"] = f"{self.gamma[0].value() / 100:.6f}"
         d["gfx_fullscreen"] = "1" if self.fullscreen.isChecked() else "0"
         d["gfx_fancyskies"] = "1" if self.fancyskies.isChecked() else "0"
         d["gfx_smoothlighting"] = "1" if self.smoothlighting.isChecked() else "0"
@@ -345,13 +379,13 @@ class GameConfigDialog(QDialog):
         d["game_difficulty_new"] = str(self.difficulty.currentIndex())
         d["game_thirdperson"] = str(self.perspective.currentIndex())
         d["game_language"] = f'"{self.game_lang.text()}"'
-        d["ctrl_sensitivity2_mouse"] = f"{self.sensitivity[0].value()/100:.6f}"
+        d["ctrl_sensitivity2_mouse"] = f"{self.sensitivity[0].value() / 100:.6f}"
         d["ctrl_invertmouse_mouse"] = "1" if self.invert_mouse.isChecked() else "0"
         d["ctrl_autojump_mouse"] = "1" if self.autojump.isChecked() else "0"
         d["ctrl_islefthanded"] = "1" if self.lefthanded.isChecked() else "0"
         d["ctrl_swapjumpandsneak"] = "1" if self.swapjumpsneak.isChecked() else "0"
-        d["audio_sound"] = f"{self.sound_vol[0].value()/100:.6f}"
-        d["audio_music"] = f"{self.music_vol[0].value()/100:.6f}"
+        d["audio_sound"] = f"{self.sound_vol[0].value() / 100:.6f}"
+        d["audio_music"] = f"{self.music_vol[0].value() / 100:.6f}"
         d["mp_server_visible"] = "1" if self.server_visible.isChecked() else "0"
         d["mp_xboxlive_visible"] = "1" if self.xbox_visible.isChecked() else "0"
         d["auto_update_enabled"] = "1" if self.autoupdate.isChecked() else "0"

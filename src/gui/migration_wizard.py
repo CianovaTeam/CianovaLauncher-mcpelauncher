@@ -1,13 +1,18 @@
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel,
                              QLineEdit, QPushButton, QFrame, QCheckBox,
                              QComboBox, QWidget, QStackedWidget, QScrollArea,
-                             QSizePolicy)
+                             QSizePolicy, QGridLayout)
 from PySide6.QtCore import Qt, Signal
 import os
 import shutil
 import threading
 from src.gui import custom_dialogs as messagebox
 from src.gui.custom_dialogs import _find_theme
+from src.gui.dialog_theme import (
+    StepProgressBar,
+    build_dialog_palette,
+    build_dialog_qss,
+)
 from src.utils.colors import hex_to_rgba
 from src.utils.dialogs import ask_directory_native
 from src.gui.progress_dialog import ProgressDialog
@@ -18,10 +23,21 @@ from src.utils.logger import logger
 class _ClickableFrame(QFrame):
     clicked = Signal()
 
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFocusPolicy(Qt.StrongFocus)
+
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
             self.clicked.emit()
         super().mousePressEvent(event)
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+            self.clicked.emit()
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
 
 class MigrationWizard(QDialog):
@@ -31,8 +47,8 @@ class MigrationWizard(QDialog):
         super().__init__(parent)
         self.parent_app = parent
         self.setWindowTitle(c.t("UI_MIGRATION_MANAGER_TITLE"))
-        self.resize(650, 720)
-        self.setMinimumSize(600, 600)
+        self.resize(760, 760)
+        self.setMinimumSize(660, 620)
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
         self.setModal(True)
 
@@ -51,20 +67,21 @@ class MigrationWizard(QDialog):
         self.method = ""
 
         mode, self.accent = _find_theme(self)
-        self.light = mode != "Dark"
+        self._palette = build_dialog_palette(mode, self.accent)
+        self.light = self._palette["light"]
         # Checked-state tint derives from the live accent (custom accents too).
-        self._checked_bg = hex_to_rgba(self.accent, 0.14)
-        self.frame_bg  = "#f0f2f5" if self.light else "#121316"
-        self.item_bg   = "#e4e7ec" if self.light else "#1b1d22"
-        self.header_bg = "#eceef2" if self.light else "#17181d"
-        self.input_bg  = "#ffffff" if self.light else "#0d0e11"
-        self.input_readonly_bg = "#f4f6f9" if self.light else "#16171b"
-        self.text_color = "#1a1a1a" if self.light else "#e5e7eb"
-        self.muted_color = "#4b5563" if self.light else "#9aa0a6"
-        self.input_border = "rgba(0, 0, 0, 0.18)" if self.light else "rgba(255, 255, 255, 0.14)"
-        self.separator_color = "rgba(0, 0, 0, 0.10)" if self.light else "rgba(255, 255, 255, 0.08)"
-        self.disabled_bg = "#d5d9e0" if self.light else "#26282e"
-        self.disabled_text = "#8a8f98" if self.light else "#6b7280"
+        self._checked_bg = self._palette["accent_soft"]
+        self.frame_bg = self._palette["frame_bg"]
+        self.item_bg = self._palette["item_bg"]
+        self.header_bg = self._palette["header_bg"]
+        self.input_bg = self._palette["input_bg"]
+        self.input_readonly_bg = self._palette["input_readonly_bg"]
+        self.text_color = self._palette["text_color"]
+        self.muted_color = self._palette["muted_color"]
+        self.input_border = self._palette["input_border"]
+        self.separator_color = self._palette["separator_color"]
+        self.disabled_bg = self._palette["disabled_bg"]
+        self.disabled_text = self._palette["disabled_text"]
 
         self.setup_ui()
 
@@ -76,17 +93,27 @@ class MigrationWizard(QDialog):
         self.main_layout.setSpacing(0)
 
         header = QFrame()
-        header.setFixedHeight(80)
-        header.setObjectName("HeaderFrame")
-        hl = QHBoxLayout(header)
+        header.setObjectName("DialogHeader")
+        hl = QVBoxLayout(header)
+        hl.setContentsMargins(28, 16, 28, 14)
+        hl.setSpacing(10)
 
+        top_row = QHBoxLayout()
         self.lbl_title = QLabel(c.t("UI_MIGRATION_TITLE"))
-        self.lbl_title.setStyleSheet(f"font-size: 20px; font-weight: bold; color: {self.text_color};")
-        hl.addWidget(self.lbl_title)
-        hl.addStretch()
+        self.lbl_title.setObjectName("DialogTitle")
+        top_row.addWidget(self.lbl_title)
+        top_row.addStretch()
         self.lbl_step = QLabel("")
-        self.lbl_step.setStyleSheet(f"color: {self.muted_color}; font-weight: bold; font-size: 13px;")
-        hl.addWidget(self.lbl_step)
+        self.lbl_step.setObjectName("StepPill")
+        top_row.addWidget(self.lbl_step)
+        hl.addLayout(top_row)
+
+        self.step_progress = StepProgressBar(
+            accent=self.accent,
+            track=hex_to_rgba("#ffffff" if not self.light else "#000000", 0.12),
+        )
+        self.step_progress.set_step(1, self.total_steps)
+        hl.addWidget(self.step_progress)
         self.main_layout.addWidget(header)
 
         self.stack = QStackedWidget()
@@ -99,22 +126,25 @@ class MigrationWizard(QDialog):
         self.create_summary_step()
 
         footer = QFrame()
-        footer.setFixedHeight(75)
-        footer.setObjectName("FooterFrame")
+        footer.setObjectName("DialogFooter")
+        footer.setFixedHeight(80)
         fl = QHBoxLayout(footer)
-        fl.setContentsMargins(25, 0, 25, 0)
+        fl.setContentsMargins(28, 0, 28, 0)
+        fl.setSpacing(12)
 
         self.btn_back = QPushButton(c.t("UI_BUTTON_BACK"))
-        self.btn_back.setFixedSize(140, 42)
-        self.btn_back.setObjectName("NavButton")
+        self.btn_back.setFixedSize(136, 40)
+        self.btn_back.setObjectName("SecondaryButton")
+        self.btn_back.setCursor(Qt.PointingHandCursor)
         self.btn_back.setEnabled(False)
         self.btn_back.clicked.connect(self.prev_step)
         fl.addWidget(self.btn_back)
         fl.addStretch()
 
         self.btn_next = QPushButton(c.t("UI_BUTTON_NEXT"))
-        self.btn_next.setFixedSize(140, 42)
-        self.btn_next.setObjectName("NavButton")
+        self.btn_next.setFixedSize(140, 40)
+        self.btn_next.setObjectName("ActionButton")
+        self.btn_next.setCursor(Qt.PointingHandCursor)
         self.btn_next.clicked.connect(self.next_step)
         fl.addWidget(self.btn_next)
 
@@ -128,12 +158,12 @@ class MigrationWizard(QDialog):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
-        scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: none; }")
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         page = QWidget()
         page.setAutoFillBackground(False)
         l = QVBoxLayout(page)
-        l.setContentsMargins(40, 30, 40, 30)
-        l.setSpacing(12)
+        l.setContentsMargins(32, 24, 32, 24)
+        l.setSpacing(14)
         scroll.setWidget(page)
         return scroll, l
 
@@ -149,103 +179,116 @@ class MigrationWizard(QDialog):
     def _create_card(self, icon, title, description="", card_id="", max_height=110):
         card = _ClickableFrame()
         card.setObjectName(f"Card_{card_id}")
+        card.setAccessibleName(title)
         card.setCursor(Qt.PointingHandCursor)
         card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        card.setMaximumHeight(max_height)
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(15, 8, 15, 8)
-        layout.setSpacing(3)
+        layout = QHBoxLayout(card)
+        layout.setContentsMargins(14, 10, 14, 10)
+        layout.setSpacing(12)
 
-        if icon:
-            layout.addWidget(self._tl(icon, "font-size: 22px; border: none;"))
-        layout.addWidget(self._tl(title, f"font-size: 14px; font-weight: bold; color: {self.text_color}; border: none;"))
+        icon_lbl = self._tl(icon, "font-size: 20px;")
+        icon_lbl.setObjectName("IconBadge")
+        icon_lbl.setFixedSize(42, 42)
+        icon_lbl.setAlignment(Qt.AlignCenter)
+        layout.addWidget(icon_lbl)
+
+        text_col = QVBoxLayout()
+        text_col.setSpacing(3)
+        title_lbl = self._tl(title, f"font-size: 14px; font-weight: bold; color: {self.text_color}; border: none;")
+        text_col.addWidget(title_lbl)
+        desc_lbl = None
         if description:
-            layout.addWidget(self._tl(description, f"color: {self.muted_color}; font-size: 10px; border: none;", word_wrap=True))
+            desc_lbl = self._tl(description, f"color: {self.muted_color}; font-size: 11px; border: none;", word_wrap=True)
+            text_col.addWidget(desc_lbl)
+        layout.addLayout(text_col, 1)
 
+        indicator = self._tl("", f"font-size: 15px; font-weight: 800; color: {self.accent}; border: none;")
+        indicator.setFixedWidth(22)
+        indicator.setAlignment(Qt.AlignCenter)
+        layout.addWidget(indicator)
+
+        card._indicator = indicator
+        card._icon_lbl = icon_lbl
+        card._title_lbl = title_lbl
+        card._desc_lbl = desc_lbl
         self._style_card(card, card_id, False)
         return card
 
     def _create_hcard(self, icon, title, description, card_id=""):
         card = _ClickableFrame()
         card.setObjectName(f"CardH_{card_id}")
+        card.setAccessibleName(title)
         card.setCursor(Qt.PointingHandCursor)
         card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        card.setMinimumHeight(80)
         layout = QHBoxLayout(card)
-        layout.setContentsMargins(15, 14, 15, 14)
-        layout.setSpacing(15)
+        layout.setContentsMargins(14, 12, 14, 12)
+        layout.setSpacing(12)
 
-        icon_lbl = self._tl(icon, "font-size: 34px; border: none;")
-        icon_lbl.setFixedWidth(45)
+        icon_lbl = self._tl(icon, "font-size: 22px;")
+        icon_lbl.setObjectName("IconBadge")
+        icon_lbl.setFixedSize(44, 44)
         icon_lbl.setAlignment(Qt.AlignCenter)
         layout.addWidget(icon_lbl)
 
         text_col = QVBoxLayout()
-        text_col.setSpacing(4)
-        text_col.addWidget(self._tl(title, f"font-size: 15px; font-weight: bold; color: {self.text_color}; border: none;"))
+        text_col.setSpacing(3)
+        title_lbl = self._tl(title, f"font-size: 14px; font-weight: bold; color: {self.text_color}; border: none;")
+        text_col.addWidget(title_lbl)
+        desc_lbl = None
         if description:
-            text_col.addWidget(self._tl(description, f"color: {self.muted_color}; font-size: 11px; border: none;", word_wrap=True))
-        layout.addLayout(text_col)
-        layout.addStretch()
+            desc_lbl = self._tl(description, f"color: {self.muted_color}; font-size: 11px; border: none;", word_wrap=True)
+            text_col.addWidget(desc_lbl)
+        layout.addLayout(text_col, 1)
 
+        indicator = self._tl("", f"font-size: 15px; font-weight: 800; color: {self.accent}; border: none;")
+        indicator.setFixedWidth(22)
+        indicator.setAlignment(Qt.AlignCenter)
+        layout.addWidget(indicator)
+
+        card._indicator = indicator
+        card._icon_lbl = icon_lbl
+        card._title_lbl = title_lbl
+        card._desc_lbl = desc_lbl
         self._style_hcard(card, card_id, False)
         return card
 
     def _style_card(self, card, card_id, checked):
-        if checked:
-            card.setStyleSheet(f"""
-                QFrame#Card_{card_id} {{
-                    background-color: {self._checked_bg};
-                    border-radius: {c.CORNER_RADIUS}px;
-                    border: 2px solid {self.accent};
-                    padding: 8px;
-                }}
-                QFrame#Card_{card_id}:hover {{
-                    border: 2px solid {self.accent};
-                    background-color: {self._checked_bg};
-                }}
-            """)
-        else:
-            card.setStyleSheet(f"""
-                QFrame#Card_{card_id} {{
-                    background-color: {self.frame_bg};
-                    border-radius: {c.CORNER_RADIUS}px;
-                    border: 2px solid {self.input_border};
-                    padding: 8px;
-                }}
-                QFrame#Card_{card_id}:hover {{
-                    border: 2px solid {self.muted_color};
-                    background-color: {self.item_bg};
-                }}
-            """)
+        border = self.accent if checked else self.input_border
+        background = self._checked_bg if checked else self.frame_bg
+        hover_bg = self._checked_bg if checked else self.item_bg
+        hover_border = self.accent if checked else self._palette["accent_border"]
+        card.setStyleSheet(f"""
+            QFrame#Card_{card_id} {{
+                background-color: {background};
+                border-radius: {c.CORNER_RADIUS}px;
+                border: 1px solid {border};
+            }}
+            QFrame#Card_{card_id}:hover, QFrame#Card_{card_id}:focus {{
+                border: 1px solid {hover_border};
+                background-color: {hover_bg};
+            }}
+        """)
+        if hasattr(card, "_indicator"):
+            card._indicator.setText("✓" if checked else "")
 
     def _style_hcard(self, card, card_id, checked):
-        if checked:
-            card.setStyleSheet(f"""
-                QFrame#CardH_{card_id} {{
-                    background-color: {self._checked_bg};
-                    border-radius: {c.CORNER_RADIUS}px;
-                    border: 2px solid {self.accent};
-                    padding: 8px;
-                }}
-                QFrame#CardH_{card_id}:hover {{
-                    border: 2px solid {self.accent};
-                    background-color: {self._checked_bg};
-                }}
-            """)
-        else:
-            card.setStyleSheet(f"""
-                QFrame#CardH_{card_id} {{
-                    background-color: {self.frame_bg};
-                    border-radius: {c.CORNER_RADIUS}px;
-                    border: 2px solid {self.input_border};
-                    padding: 8px;
-                }}
-                QFrame#CardH_{card_id}:hover {{
-                    border: 2px solid {self.muted_color};
-                    background-color: {self.item_bg};
-                }}
-            """)
+        border = self.accent if checked else self.input_border
+        background = self._checked_bg if checked else self.frame_bg
+        hover_bg = self._checked_bg if checked else self.item_bg
+        hover_border = self.accent if checked else self._palette["accent_border"]
+        card.setStyleSheet(f"""
+            QFrame#CardH_{card_id} {{
+                background-color: {background};
+                border-radius: {c.CORNER_RADIUS}px;
+                border: 1px solid {border};
+            }}
+            QFrame#CardH_{card_id}:hover, QFrame#CardH_{card_id}:focus {{
+                border: 1px solid {hover_border};
+                background-color: {hover_bg};
+            }}
+        """)
+        if hasattr(card, "_indicator"):
+            card._indicator.setText("✓" if checked else "")
 
     # ─────────────── Step 0 — Source Selection ───────────────
 
@@ -253,7 +296,7 @@ class MigrationWizard(QDialog):
         scroll, l = self._scrolled_page()
 
         title = QLabel(c.t("UI_WIZARD_STEP_SOURCE_TITLE"))
-        title.setStyleSheet(f"font-size: 18px; font-weight: bold; color: {self.text_color};")
+        title.setObjectName("PageTitle")
         l.addWidget(title)
 
         self.source_cards = {}
@@ -271,33 +314,32 @@ class MigrationWizard(QDialog):
 
         self.frame_flatpak = QFrame()
         fid_l = QHBoxLayout(self.frame_flatpak)
-        fid_l.setContentsMargins(0, 0, 0, 0)
+        fid_l.setContentsMargins(0, 4, 0, 0)
+        fid_l.setSpacing(12)
         lbl_appid = QLabel(c.t("UI_LABEL_APP_ID"))
-        lbl_appid.setStyleSheet(f"color: {self.text_color}; font-weight: bold;")
+        lbl_appid.setObjectName("CardTitle")
         fid_l.addWidget(lbl_appid)
         self.entry_flatpak_id = QLineEdit()
         self.entry_flatpak_id.setText(c.DEFAULT_FLATPAK_ID)
-        self.entry_flatpak_id.setStyleSheet(f"background-color: {self.input_bg}; color: {self.text_color}; border: 2px solid {self.accent}; border-radius: 6px; padding: 8px; font-size: 13px;")
         self.entry_flatpak_id.textChanged.connect(self._on_flatpak_id_changed)
-        fid_l.addWidget(self.entry_flatpak_id)
+        fid_l.addWidget(self.entry_flatpak_id, 1)
         self.frame_flatpak.hide()
         l.addWidget(self.frame_flatpak)
 
         self.entry_src = QLineEdit()
         self.entry_src.setPlaceholderText(c.t("UI_PLACEHOLDER_SOURCE_PATH"))
         self.entry_src.setReadOnly(True)
-        self.entry_src.setStyleSheet(f"background-color: {self.input_readonly_bg}; color: {self.muted_color}; border: 1px solid {self.input_border}; border-radius: 6px; padding: 8px; font-size: 13px;")
         l.addWidget(self.entry_src)
 
         self.btn_browse_src = QPushButton(c.t("UI_BUTTON_BROWSE_FOLDER"))
-        self.btn_browse_src.setObjectName("BrowseButton")
-        self.btn_browse_src.setStyleSheet(f"background-color: {self.item_bg}; color: {self.accent}; border: 1px solid {self.accent}; border-radius: 8px; padding: 8px 18px; font-size: 13px; font-weight: bold;")
+        self.btn_browse_src.setObjectName("SecondaryButton")
+        self.btn_browse_src.setCursor(Qt.PointingHandCursor)
         self.btn_browse_src.clicked.connect(self._browse_source)
         self.btn_browse_src.hide()
         l.addWidget(self.btn_browse_src, 0, Qt.AlignRight)
 
         self.lbl_src_validation = QLabel("")
-        self.lbl_src_validation.setStyleSheet("font-size: 11px; font-weight: bold; padding: 2px 0;")
+        self.lbl_src_validation.setStyleSheet("font-size: 12px; font-weight: 600; padding: 2px 0;")
         l.addWidget(self.lbl_src_validation)
 
         l.addStretch()
@@ -315,19 +357,18 @@ class MigrationWizard(QDialog):
             path = os.path.join(os.path.expanduser("~"), c.LOCAL_SHARE_DIR)
             self.entry_src.setText(path)
             self.entry_src.setReadOnly(True)
-            self.entry_src.setStyleSheet(f"background-color: {self.input_readonly_bg}; color: {self.muted_color}; border: 1px solid {self.input_border}; border-radius: 6px; padding: 8px; font-size: 13px;")
+            self.entry_src.setPlaceholderText("")
             self._validate_source(path)
         elif mode_id == "flatpak":
             app_id = self.entry_flatpak_id.text().strip() or c.DEFAULT_FLATPAK_ID
             path = os.path.join(os.path.expanduser("~"), f"{c.FLATPAK_DATA_DIR}/{app_id}/{c.MCPELAUNCHER_DATA_SUBDIR}")
             self.entry_src.setText(path)
             self.entry_src.setReadOnly(True)
-            self.entry_src.setStyleSheet(f"background-color: {self.input_readonly_bg}; color: {self.muted_color}; border: 1px solid {self.input_border}; border-radius: 6px; padding: 8px; font-size: 13px;")
+            self.entry_src.setPlaceholderText("")
             self._validate_source(path)
         else:
             self.entry_src.setText("")
             self.entry_src.setReadOnly(False)
-            self.entry_src.setStyleSheet(f"background-color: {self.input_bg}; color: {self.text_color}; border: 2px solid {self.accent}; border-radius: 6px; padding: 8px; font-size: 13px;")
             self.entry_src.setPlaceholderText(c.t("UI_WIZARD_SOURCE_CUSTOM_PLACEHOLDER"))
             self.lbl_src_validation.setText("")
             self.source_valid = False
@@ -347,15 +388,21 @@ class MigrationWizard(QDialog):
         elif os.path.exists(path):
             if "mcpelauncher" in path or os.path.exists(os.path.join(path, c.VERSIONS_DIR)):
                 self.lbl_src_validation.setText(f"✅ {c.t('UI_VALID_FOLDER_DETECTED')}")
-                self.lbl_src_validation.setStyleSheet("color: #4CAF50; font-size: 11px; font-weight: bold; padding: 2px 0;")
+                self.lbl_src_validation.setStyleSheet(
+                    f"color: {self._palette['success']}; font-size: 12px; font-weight: 600; padding: 2px 0;"
+                )
                 self.source_valid = True
             else:
                 self.lbl_src_validation.setText(f"⚠️ {c.t('UI_INVALID_FOLDER_WARNING')}")
-                self.lbl_src_validation.setStyleSheet("color: orange; font-size: 11px; font-weight: bold; padding: 2px 0;")
+                self.lbl_src_validation.setStyleSheet(
+                    f"color: {self._palette['warning']}; font-size: 12px; font-weight: 600; padding: 2px 0;"
+                )
                 self.source_valid = False
         else:
             self.lbl_src_validation.setText(f"❌ {c.t('UI_FOLDER_NOT_EXISTS')}")
-            self.lbl_src_validation.setStyleSheet("color: #f44336; font-size: 11px; font-weight: bold; padding: 2px 0;")
+            self.lbl_src_validation.setStyleSheet(
+                f"color: {self._palette['danger']}; font-size: 12px; font-weight: 600; padding: 2px 0;"
+            )
             self.source_valid = False
         self.update_buttons()
 
@@ -371,37 +418,33 @@ class MigrationWizard(QDialog):
         scroll, l = self._scrolled_page()
 
         title = QLabel(c.t("UI_WIZARD_STEP_PROFILE_TITLE"))
-        title.setStyleSheet(f"font-size: 18px; font-weight: bold; color: {self.text_color};")
+        title.setObjectName("PageTitle")
         l.addWidget(title)
 
         l.addStretch(1)
 
         profile_card = QFrame()
-        profile_card.setObjectName("ProfileCard")
-        profile_card.setStyleSheet(f"""
-            QFrame#ProfileCard {{
-                background-color: {self.frame_bg};
-                border-radius: {c.CORNER_RADIUS}px;
-                border: 1px solid {self.input_border};
-                padding: 20px;
-            }}
-        """)
+        profile_card.setObjectName("DialogCard")
         pc_layout = QVBoxLayout(profile_card)
+        pc_layout.setContentsMargins(18, 16, 18, 16)
         pc_layout.setSpacing(14)
 
         row = QHBoxLayout()
         row.setSpacing(14)
         icon_lbl = QLabel("👤")
-        icon_lbl.setStyleSheet("font-size: 32px; border: none;")
+        icon_lbl.setObjectName("IconBadge")
+        icon_lbl.setFixedSize(44, 44)
+        icon_lbl.setAlignment(Qt.AlignCenter)
+        icon_lbl.setStyleSheet("font-size: 22px;")
         row.addWidget(icon_lbl)
+
         text_col = QVBoxLayout()
-        text_col.setSpacing(6)
+        text_col.setSpacing(4)
         lbl_prof = QLabel(c.t("UI_LABEL_PROFILE"))
-        lbl_prof.setStyleSheet(f"color: {self.muted_color}; font-size: 12px; border: none;")
+        lbl_prof.setObjectName("CardTitle")
         text_col.addWidget(lbl_prof)
         self.combo_profile = QComboBox()
         self.combo_profile.setMinimumHeight(38)
-        self.combo_profile.setStyleSheet(f"background-color: {self.input_bg}; color: {self.text_color}; border: 2px solid {self.accent}; border-radius: 6px; padding: 4px 10px; font-size: 14px;")
         profiles = self.parent_app.logic.get_profiles(self.parent_app)
         self.combo_profile.addItems(profiles)
         current = self.parent_app.config.get(c.CONFIG_KEY_CURRENT_PROFILE, profiles[0] if profiles else "Default")
@@ -409,25 +452,19 @@ class MigrationWizard(QDialog):
             self.combo_profile.setCurrentText(current)
         self.combo_profile.currentTextChanged.connect(self._on_profile_changed)
         text_col.addWidget(self.combo_profile)
-        row.addLayout(text_col)
-        row.addStretch()
+        row.addLayout(text_col, 1)
         pc_layout.addLayout(row)
 
         path_frame = QFrame()
-        path_frame.setObjectName("PathFrame")
-        path_frame.setStyleSheet(f"""
-            QFrame#PathFrame {{
-                background-color: {self.input_readonly_bg};
-                border-radius: 6px;
-                border: 1px solid {self.input_border};
-                padding: 10px;
-            }}
-        """)
+        path_frame.setObjectName("InputPanel")
         pf_l = QHBoxLayout(path_frame)
         pf_l.setContentsMargins(12, 10, 12, 10)
         self.lbl_profile_path = QLabel("")
-        self.lbl_profile_path.setStyleSheet(f"color: {self.accent}; font-size: 12px; border: none;")
+        self.lbl_profile_path.setStyleSheet(
+            f"color: {self.accent}; font-size: 12px; border: none; background: transparent;"
+        )
         self.lbl_profile_path.setWordWrap(True)
+        self.lbl_profile_path.setTextInteractionFlags(Qt.TextSelectableByMouse)
         pf_l.addWidget(self.lbl_profile_path)
         pc_layout.addWidget(path_frame)
 
@@ -435,7 +472,10 @@ class MigrationWizard(QDialog):
 
         if len(profiles) <= 1:
             info_lbl = QLabel(c.t("UI_WIZARD_PROFILE_DEFAULT_ONLY"))
-            info_lbl.setStyleSheet(f"color: {self.muted_color}; font-size: 12px; font-style: italic; padding: 8px 0;")
+            info_lbl.setObjectName("MutedLabel")
+            info_lbl.setStyleSheet(
+                f"color: {self.muted_color}; font-size: 12px; font-style: italic; padding: 8px 0;"
+            )
             l.addWidget(info_lbl)
 
         l.addStretch(2)
@@ -455,7 +495,7 @@ class MigrationWizard(QDialog):
         scroll, l = self._scrolled_page()
 
         title = QLabel(c.t("UI_WIZARD_STEP_CONTENT_TITLE"))
-        title.setStyleSheet(f"font-size: 18px; font-weight: bold; color: {self.text_color};")
+        title.setObjectName("PageTitle")
         l.addWidget(title)
 
         l.addStretch(1)
@@ -476,19 +516,20 @@ class MigrationWizard(QDialog):
         self.content_custom_card.clicked.connect(lambda: self._on_content_mode("custom"))
         l.addWidget(self.content_custom_card)
 
-        l.addSpacing(8)
+        l.addSpacing(4)
 
         self.frame_custom = QFrame()
         self.frame_custom.setObjectName("CustomContentFrame")
         self.frame_custom.setStyleSheet(f"""
             QFrame#CustomContentFrame {{
-                background-color: {self.item_bg};
-                border-radius: {c.CORNER_RADIUS}px;
-                border: 1px solid {self.accent};
-                padding: 16px;
+                background-color: {self.input_readonly_bg};
+                border-radius: 10px;
+                border: 1px solid {self._palette['accent_border']};
+                padding: 14px;
             }}
         """)
         cl = QVBoxLayout(self.frame_custom)
+        cl.setContentsMargins(14, 12, 14, 12)
         cl.setSpacing(10)
 
         self.cb_versions = QCheckBox(c.t("UI_MIGRATE_VERSIONS"))
@@ -509,12 +550,15 @@ class MigrationWizard(QDialog):
         l.addStretch(2)
         self.stack.addWidget(scroll)
 
+        self._on_content_mode("all")
+
     def _on_content_mode(self, mode):
         self.content_mode = mode
         self._style_hcard(self.content_all_card, "content_all", mode == "all")
         self._style_hcard(self.content_custom_card, "content_custom", mode == "custom")
         self.frame_custom.setVisible(mode == "custom")
-        self.update_buttons()
+        if hasattr(self, "btn_back"):
+            self.update_buttons()
 
     def _on_content_change(self):
         self.update_buttons()
@@ -525,11 +569,11 @@ class MigrationWizard(QDialog):
         scroll, l = self._scrolled_page()
 
         title = QLabel(c.t("UI_WIZARD_STEP_METHOD_TITLE"))
-        title.setStyleSheet(f"font-size: 18px; font-weight: bold; color: {self.text_color};")
+        title.setObjectName("PageTitle")
         l.addWidget(title)
 
         sub = QLabel(c.t("UI_WIZARD_METHOD_SUB"))
-        sub.setStyleSheet(f"color: {self.muted_color}; font-size: 12px; border: none;")
+        sub.setObjectName("PageSubtitle")
         sub.setWordWrap(True)
         l.addWidget(sub)
 
@@ -561,34 +605,30 @@ class MigrationWizard(QDialog):
         scroll, l = self._scrolled_page()
 
         title = QLabel(c.t("UI_WIZARD_STEP_SUMMARY_TITLE"))
-        title.setStyleSheet(f"font-size: 18px; font-weight: bold; color: {self.text_color};")
+        title.setObjectName("PageTitle")
         l.addWidget(title)
 
         l.addStretch(1)
 
         self.summary_frame = QFrame()
-        self.summary_frame.setObjectName("SummaryFrame")
-        self.summary_frame.setStyleSheet(f"""
-            QFrame#SummaryFrame {{
-                background-color: {self.frame_bg};
-                border-radius: {c.CORNER_RADIUS}px;
-                border: 1px solid {self.input_border};
-                padding: 20px;
-            }}
-        """)
-        sl = QVBoxLayout(self.summary_frame)
-        sl.setSpacing(10)
+        self.summary_frame.setObjectName("DialogCard")
+        sl = QGridLayout(self.summary_frame)
+        sl.setContentsMargins(18, 16, 18, 16)
+        sl.setHorizontalSpacing(14)
+        sl.setVerticalSpacing(10)
 
         self.summary_labels = {}
-        for key in ["source", "dest", "profile", "items", "method"]:
-            row = QHBoxLayout()
+        for row_index, key in enumerate(["source", "dest", "profile", "items", "method"]):
             lbl_key = c.t(f"UI_WIZARD_SUMMARY_LABEL_{key.upper()}")
-            row.addWidget(self._tl(f"<b>{lbl_key}:</b>", f"color: {self.muted_color}; font-size: 13px;"))
+            key_lbl = self._tl(f"{lbl_key}", f"color: {self.muted_color}; font-size: 12px; font-weight: 700;")
+            key_lbl.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+            sl.addWidget(key_lbl, row_index, 0)
             val = self._tl("", f"color: {self.text_color}; font-size: 13px;")
-            row.addWidget(val)
-            row.addStretch()
-            sl.addLayout(row)
+            val.setWordWrap(True)
+            val.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            sl.addWidget(val, row_index, 1)
             self.summary_labels[key] = val
+        sl.setColumnStretch(1, 1)
 
         l.addWidget(self.summary_frame)
         l.addStretch(1)
@@ -666,6 +706,8 @@ class MigrationWizard(QDialog):
             self.btn_next.setText(c.t("UI_BUTTON_NEXT"))
 
         self.lbl_step.setText(c.t("UI_SETUP_STEP", current=self.current_step + 1, total=self.total_steps))
+        if hasattr(self, "step_progress"):
+            self.step_progress.set_step(self.current_step + 1, self.total_steps)
         self._validate_nav()
 
     def _validate_nav(self):
@@ -798,51 +840,4 @@ class MigrationWizard(QDialog):
     def apply_styles(self):
         # Fresh stylesheet (not appended: appending would grow the QSS string
         # and force duplicate re-polishes on every re-application).
-        self.setStyleSheet(f"""
-            QDialog {{ background-color: {self.frame_bg}; }}
-            #HeaderFrame {{ background-color: {self.header_bg}; border-bottom: 1px solid {self.separator_color}; }}
-            #FooterFrame {{ background-color: {self.frame_bg}; border-top: 1px solid {self.separator_color}; }}
-            QLabel {{ color: {self.text_color}; }}
-            QPushButton {{ 
-                background-color: {self.accent}; color: white; border: none;
-                border-radius: 8px; font-weight: bold; padding: 8px;
-                font-size: 13px;
-            }}
-            QPushButton:hover {{ background-color: {self.accent}dd; }}
-            QPushButton:disabled {{ background-color: {self.disabled_bg}; color: {self.disabled_text}; }}
-            QPushButton#BrowseButton {{ 
-                background-color: {self.item_bg}; border: 1px solid {self.accent}; color: {self.accent};
-                padding: 8px 18px; font-size: 13px; border-radius: 8px;
-            }}
-            QPushButton#BrowseButton:hover {{ background-color: {'#4a4a4a' if not self.light else '#c6c6c6'}; border: 1px solid {self.text_color}; }}
-            QLineEdit {{ 
-                background-color: {self.input_bg}; color: {self.text_color}; border: 1px solid {self.input_border}; 
-                border-radius: 6px; padding: 8px; min-height: 20px;
-            }}
-            QLineEdit:focus {{ border: 1px solid {self.accent}; }}
-            QLineEdit:read-only {{ background-color: {self.input_readonly_bg}; color: {self.muted_color}; border: 1px solid {self.input_border}; }}
-            QComboBox {{ 
-                background-color: {self.input_bg}; color: {self.text_color}; border: 1px solid {self.input_border}; 
-                border-radius: 6px; padding: 6px 10px; min-height: 28px;
-                font-size: 13px;
-                background-clip: padding-box;
-            }}
-            QComboBox:hover {{ border: 1px solid {self.muted_color}; }}
-            QComboBox::drop-down {{ 
-                border: none; width: 32px; background: transparent;
-                subcontrol-origin: padding;
-                subcontrol-position: top right;
-            }}
-            QComboBox::down-arrow {{
-                width: 10px; height: 10px;
-            }}
-            QComboBox QAbstractItemView {{
-                background-color: {self.item_bg}; color: {self.text_color}; 
-                selection-background-color: {self.accent}; border: 1px solid {self.input_border};
-                border-radius: 4px; padding: 4px;
-                outline: none;
-            }}
-            QCheckBox {{ color: {self.text_color}; spacing: 8px; font-size: 13px; }}
-            QCheckBox::indicator {{ width: 18px; height: 18px; }}
-            QScrollArea {{ background: transparent; border: none; }}
-        """)
+        self.setStyleSheet(build_dialog_qss(self._palette))

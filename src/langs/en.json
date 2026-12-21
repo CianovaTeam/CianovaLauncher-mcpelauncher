@@ -815,6 +815,7 @@
     "UI_SIDEBAR_SCREENSHOTS": "Screenshots",
     "UI_SIDEBAR_WORLDS": "Worlds",
     "UI_SKINS_ADDED_LABEL": "Added Skins",
+    "UI_SKIN_DROP_HINT": "Drag and drop PNG images here or use Add Skins",
     "UI_SKIN_PACK_CREATOR_TITLE": "Skin Pack Creator",
     "UI_SKIN_PACK_FILES_TYPE": "Skin Pack Files",
     "UI_SOURCE_LABEL": "Source (From where to copy):",

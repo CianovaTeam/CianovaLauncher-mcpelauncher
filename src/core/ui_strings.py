@@ -422,6 +422,7 @@ UI_MIGRATION_SUCCESS_MSG = "Migración completada.\nElementos procesados: {count
 UI_SKIN_PACK_CREATOR_TITLE = "Creador de Skin Packs"
 UI_PACK_NAME_LABEL = "Nombre del Pack:"
 UI_SKINS_ADDED_LABEL = "Skins Añadidas"
+UI_SKIN_DROP_HINT = "Arrastra tus imágenes PNG aquí o usa Añadir Skins"
 UI_BUTTON_ADD_SKINS_PNG = "Añadir Skins (PNG)"
 UI_BUTTON_EXPORT_MCPACK = "Exportar .mcpack"
 UI_ERROR_MISSING_NAME_OR_SKINS = "Falta nombre del pack o skins."
