@@ -6,7 +6,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 from PySide6.QtCore import QPropertyAnimation
-from PySide6.QtWidgets import QApplication, QFrame, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QVBoxLayout, QWidget
 
 from src import constants as c
 from src.gui.tabs.play_tab import (
@@ -14,6 +14,7 @@ from src.gui.tabs.play_tab import (
     SidebarNavButton,
     SidebarNavGroup,
     SidebarToggleButton,
+    SidebarToggleBar,
     _SIDEBAR_COLLAPSED_WIDTH,
     _SIDEBAR_EXPANDED_WIDTH,
 )
@@ -132,6 +133,36 @@ def test_collapsed_toggle_only_appears_on_hover(qapp):
     tab.panel_left.hovered = False
     tab._update_sidebar_toggle_visibility()
     assert tab.btn_sidebar_toggle.isHidden() is True
+
+
+def test_toggle_bar_keeps_height_when_button_hidden(qapp):
+    """Hiding the toggle must not reflow the nav buttons below its header row."""
+    container = QWidget()
+    layout = QVBoxLayout(container)
+    layout.setContentsMargins(10, 14, 10, 16)
+    layout.setSpacing(8)
+
+    bar = SidebarToggleBar(app=StubApp())
+    nav_placeholder = QFrame()
+    layout.addWidget(bar)
+    layout.addWidget(nav_placeholder)
+    layout.addStretch(1)
+
+    container.show()
+    qapp.processEvents()
+    baseline_y = nav_placeholder.y()
+    baseline_height = bar.height()
+    assert baseline_height == SidebarToggleBar.HEIGHT
+
+    bar.button.hide()
+    qapp.processEvents()
+    assert bar.height() == baseline_height
+    assert nav_placeholder.y() == baseline_y
+
+    bar.button.show()
+    qapp.processEvents()
+    assert bar.height() == baseline_height
+    assert nav_placeholder.y() == baseline_y
 
 
 def test_toggle_flips_collapsed_state(qapp):

@@ -740,6 +740,27 @@ class SidebarToggleButton(QPushButton):
         painter.end()
 
 
+class SidebarToggleBar(QWidget):
+    """Fixed-height header row for the sidebar collapse toggle.
+
+    In the collapsed rail the toggle is only shown on hover; keeping the header
+    height constant prevents the navigation buttons below from jumping when the
+    toggle is hidden and shown.
+    """
+
+    HEIGHT = 28
+
+    def __init__(self, app=None, parent=None):
+        super().__init__(parent)
+        self.setFixedHeight(self.HEIGHT)
+        self.row = QHBoxLayout(self)
+        self.row.setContentsMargins(0, 0, 0, 0)
+        self.row.setSpacing(0)
+        self.button = SidebarToggleButton(app=app, parent=self)
+        self.row.addStretch(1)
+        self.row.addWidget(self.button)
+
+
 class SidebarNavButton(QPushButton):
     """
     Sidebar navigation item with clean muted styling, 8px rounded corners,
@@ -1674,17 +1695,14 @@ class PlayTab(QWidget):
         self.panel_left_layout.setAlignment(Qt.AlignTop)
 
         # Sidebar header: hamburger toggle (collapses to an icon-only rail)
-        self.sidebar_toggle_row = QHBoxLayout()
-        self.sidebar_toggle_row.setContentsMargins(0, 0, 0, 0)
-        self.sidebar_toggle_row.setSpacing(0)
-        self.btn_sidebar_toggle = SidebarToggleButton(app=self.app, parent=self.panel_left)
+        self.sidebar_toggle_bar = SidebarToggleBar(app=self.app, parent=self.panel_left)
+        self.sidebar_toggle_row = self.sidebar_toggle_bar.row
+        self.btn_sidebar_toggle = self.sidebar_toggle_bar.button
         self.btn_sidebar_toggle.setToolTip(c.t("UI_TOOLTIP_COLLAPSE_SIDEBAR"))
         self.btn_sidebar_toggle.clicked.connect(self.toggle_sidebar)
         self.panel_left.installEventFilter(self)
         self.btn_sidebar_toggle.installEventFilter(self)
-        self.sidebar_toggle_row.addStretch(1)
-        self.sidebar_toggle_row.addWidget(self.btn_sidebar_toggle)
-        self.panel_left_layout.addLayout(self.sidebar_toggle_row)
+        self.panel_left_layout.addWidget(self.sidebar_toggle_bar)
 
         # Dual Compact Capsule Card: Game Mode (top) | Divider | Status (bottom)
         self.card_dual_status = QFrame()
