@@ -689,6 +689,39 @@ def _ensure_mc_libraries(app):
             logger.warning(f"{lib_name} not found in any expected location")
 
 
+def _prepare_child_env(env):
+    """Sanitize environment inherited by mcpelauncher-client and webview.
+
+    - Launcher-only Qt scale settings must not leak to child processes; the
+      QtWebEngine QML webview rejects unsupported scale factors.
+    - Qt WebEngine requires a UTF-8 locale. Desktop sessions launched without
+      LANG/LC_ALL end up with the C locale, which makes the login webview fail.
+    """
+    for key in (
+        "QT_SCALE_FACTOR",
+        "QT_AUTO_SCREEN_SCALE_FACTOR",
+        "QT_SCALE_FACTOR_ROUNDING_POLICY",
+    ):
+        env.pop(key, None)
+
+    def _is_c_locale(value):
+        norm = (value or "").strip().lower().replace("-", "")
+        return (
+            not norm
+            or norm in ("c", "posix")
+            or norm.startswith(("c.", "posix."))
+        )
+
+    lang = env.get("LANG", "")
+    if _is_c_locale(lang) or "utf8" not in lang.lower().replace("-", ""):
+        env["LANG"] = "C.UTF-8"
+    if "LC_ALL" in env and _is_c_locale(env.get("LC_ALL")):
+        env.pop("LC_ALL", None)
+    if "LC_CTYPE" in env and _is_c_locale(env.get("LC_CTYPE")):
+        env.pop("LC_CTYPE", None)
+    return env
+
+
 def launch_game(app):
     """Launch the selected Minecraft version with the configured environment."""
     from .version_ops import read_install_source
@@ -793,7 +826,7 @@ def launch_game(app):
     # Ensure the credential helper script exists for the DRM mod
     _ensure_credential_helper(app)
 
-    env = os.environ.copy()
+    env = _prepare_child_env(os.environ.copy())
     # Only in custom mode: prepend configured folder to PATH so
     # mcpelauncher-client can find its libraries. In system/flatpak mode
     # defaults are preserved untouched.
