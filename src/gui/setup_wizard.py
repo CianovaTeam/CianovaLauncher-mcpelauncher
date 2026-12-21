@@ -412,7 +412,7 @@ class SetupWizard(QDialog):
 
     def _open_install_dialog(self):
         """Open the installer as a modal dialog on top of the wizard."""
-        InstallDialog(self).exec()
+        InstallDialog(self.app, dialog_parent=self).exec()
 
     def on_lang_change(self, display_name):
         """Handle language selection change and refresh all UI strings."""

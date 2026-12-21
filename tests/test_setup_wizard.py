@@ -74,8 +74,8 @@ def test_install_step_opens_modal_installer(qapp, tmp_path, monkeypatch):
     opened = []
 
     class FakeInstallDialog:
-        def __init__(self, parent):
-            opened.append(parent)
+        def __init__(self, parent, dialog_parent=None):
+            opened.append((parent, dialog_parent))
 
         def exec(self):
             opened.append("exec")
@@ -86,7 +86,9 @@ def test_install_step_opens_modal_installer(qapp, tmp_path, monkeypatch):
     wizard = SetupWizard(app)
     wizard.btn_install_wiz.click()
     assert opened[1] == "exec"
-    assert isinstance(opened[0], SetupWizard)
+    parent_app, dialog_parent = opened[0]
+    assert parent_app is app
+    assert dialog_parent is wizard
 
 
 def test_summary_renders_every_section(qapp, tmp_path):

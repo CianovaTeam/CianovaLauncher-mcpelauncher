@@ -3058,8 +3058,13 @@ class InstallViewWidget(QWidget):
 class InstallDialog(QDialog):
     """Dialog for installing new Minecraft versions from APK files or Google Play."""
 
-    def __init__(self, parent):
-        super().__init__(parent)
+    def __init__(self, parent, dialog_parent=None):
+        """``parent`` is the main app; ``dialog_parent`` is the window to attach to.
+
+        The setup wizard passes itself as ``dialog_parent`` so the installer is
+        stacked above the modal wizard instead of behind it.
+        """
+        super().__init__(dialog_parent or parent)
         self.parent_app = parent
         self.setWindowTitle(c.t("UI_INSTALL_NEW_VERSION_TITLE"))
         self.resize(600, 700)
