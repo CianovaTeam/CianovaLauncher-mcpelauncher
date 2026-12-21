@@ -95,6 +95,9 @@ modules:
     build-commands:
       - mkdir -p /app/lib/cianova
       - cp -r launcher-build/* /app/lib/cianova
+      # QtWebEngine lo aporta io.qt.qtwebengine.BaseApp (QML en /app/lib/qml):
+      # no duplicar el runtime empaquetado para el portable en el Flatpak.
+      - rm -rf /app/lib/cianova/_internal/PySide6/Qt/webengine
       - install -Dm755 cianova-launcher.sh /app/bin/cianova-launcher.sh
 
       - mkdir -p /app/bin

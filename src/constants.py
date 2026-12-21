@@ -17,9 +17,12 @@ DEPENDENCY_MAP = {
         "libqt6core6t64", "libqt6gui6t64", "libqt6widgets6t64",
         "libqt6network6t64",
         "libqt6webenginecore6", "libqt6webenginewidgets6",
+        "libqt6webenginequick6",
         "libqt6qml6", "libqt6webchannel6",
         "qml6-module-qtquick", "qml6-module-qtquick-window",
         "qml6-module-qtquick-controls", "qml6-module-qtquick-layouts",
+        "qml6-module-qtwebchannel", "qml6-module-qtwebengine",
+        "qml6-module-qtwebengine-controlsdelegates",
         "zenity", "unzip"
     ],
     "DNF": [

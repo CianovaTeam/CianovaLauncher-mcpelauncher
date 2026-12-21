@@ -25,6 +25,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Tarjetas de Versión Ampliadas**: Incrementado el tamaño base a 200×200px con iconos de 96px para destacar la selección de versión.
 
 ### 🛠️ Corregido
+- **Inicio de sesión Microsoft (`mcpelauncher-webview`)**: se sanea el entorno Qt/locale heredado por los procesos hijos (sin escalado fraccional y con locale UTF-8), se empaqueta el runtime QtWebEngine/QML en portable y AppImage, se añaden las dependencias QML faltantes al mapa de dependencias nativas/AppImage y Flatpak reutiliza `io.qt.qtwebengine.BaseApp` sin duplicar el runtime.
 - **Builds de desarrollo sin avisos de actualización**: `0.0.0-dev` ordena por debajo de cualquier release, así que la comprobación remota siempre ofrecía "actualizar". Ahora los builds dev omiten por completo la consulta de versión/hotfix (`is_dev_build`).
 - **Carrusel de noticias estable**: el banner tiene altura acotada y el título/descripción reservan un número fijo de líneas; los textos largos se recortan con elipsis y tooltip. Cambiar de noticia ya no redimensiona la tarjeta ni mueve el resto del panel.
 - **Avisos de actualización accionables**: el botón *Actualizar* de los diálogos de versión/hotfix abre la página oficial de descarga; antes cerraba el diálogo sin hacer nada. Los hotfixes forzados ya no se pueden ignorar (solo ofrecen *Actualizar*) y el botón secundario de los diálogos deja de usar el color de acento.

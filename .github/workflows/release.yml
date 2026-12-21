@@ -496,9 +496,12 @@ jobs:
             libzip4t64 libprotobuf32t64 \
             libqt6core6t64 libqt6gui6t64 libqt6widgets6t64 libqt6network6t64 \
             libqt6webenginecore6 libqt6webenginewidgets6 \
+            libqt6webenginequick6 \
             libqt6qml6 libqt6webchannel6 \
             qml6-module-qtquick qml6-module-qtquick-window \
             qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+            qml6-module-qtwebchannel qml6-module-qtwebengine \
+            qml6-module-qtwebengine-controlsdelegates \
             zenity unzip \
             qt6-base-dev-tools \
             cmake ninja-build zlib1g-dev libssl-dev
@@ -626,10 +629,18 @@ jobs:
           #!/bin/bash
           SELF_DIR="$(dirname "$(readlink -f "$0")")"
           export PATH="${SELF_DIR}/usr/bin:$PATH"
-          export LD_LIBRARY_PATH="${SELF_DIR}/usr/lib:${SELF_DIR}/usr/lib/cianova/_internal:${LD_LIBRARY_PATH}"
+          QT_DIR="${SELF_DIR}/usr/lib/cianova/_internal/PySide6/Qt"
+          WEBENGINE_DIR="${QT_DIR}/webengine"
+          export LD_LIBRARY_PATH="${WEBENGINE_DIR}/lib:${SELF_DIR}/usr/lib/cianova/_internal:${SELF_DIR}/usr/lib:${LD_LIBRARY_PATH}"
           export MCPELAUNCHER_DATA_DIR="${SELF_DIR}/usr/share/mcpelauncher"
           export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
-          export QT_QPA_PLATFORM_PLUGIN_PATH="${SELF_DIR}/usr/lib/qt6/plugins:${SELF_DIR}/usr/plugins"
+          export QT_QPA_PLATFORM_PLUGIN_PATH="${QT_DIR}/plugins/platforms:${SELF_DIR}/usr/lib/qt6/plugins:${SELF_DIR}/usr/plugins"
+          export QT_PLUGIN_PATH="${QT_DIR}/plugins:${SELF_DIR}/usr/plugins"
+          export QML_IMPORT_PATH="${WEBENGINE_DIR}/qml:${QML_IMPORT_PATH}"
+          export QML2_IMPORT_PATH="${WEBENGINE_DIR}/qml:${QML2_IMPORT_PATH}"
+          export QTWEBENGINE_RESOURCES_PATH="${WEBENGINE_DIR}/resources"
+          export QTWEBENGINE_LOCALES_PATH="${WEBENGINE_DIR}/translations/qtwebengine_locales"
+          export QTWEBENGINEPROCESS_PATH="${WEBENGINE_DIR}/libexec/QtWebEngineProcess"
           export QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox --ignore-gpu-blocklist"
           export QT_QUICK_BACKEND="software"
           DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/mcpelauncher"
@@ -638,6 +649,7 @@ jobs:
           ARUN
           chmod +x "${APPDIR}/AppRun"
 
+          chmod +x "${APPDIR}/usr/lib/cianova/_internal/PySide6/Qt/webengine/libexec/QtWebEngineProcess"
           rm -f "${APPDIR}/usr/lib/cianova/_internal/libharfbuzz.so.0"
           rm -f "${APPDIR}/usr/lib/cianova/_internal/libssl.so.3"
           rm -f "${APPDIR}/usr/lib/cianova/_internal/libcrypto.so.3"
