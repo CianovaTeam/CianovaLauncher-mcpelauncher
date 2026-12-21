@@ -98,7 +98,11 @@ class SleekVersionCard(QFrame):
 
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
-            if not getattr(self.app.play_tab, "_is_edit_mode", False):
+            if getattr(self.app.play_tab, "_is_edit_mode", False):
+                cb = getattr(self, "cb_select", None)
+                if cb is not None:
+                    cb.toggle()
+            else:
                 select_version(self.app, self.version_name)
         super().mousePressEvent(event)
 
@@ -306,6 +310,36 @@ def clear_layout(layout):
     _cl(layout)
 
 
+def _create_select_checkbox(card, accent, is_dark, is_edit_mode):
+    """Create and style the mass-edit selection checkbox for a version card."""
+    cb = QCheckBox(card)
+    cb.setFixedSize(24, 24)
+    cb.setCursor(Qt.PointingHandCursor)
+    cb.setVisible(is_edit_mode)
+    cb.setStyleSheet(f"""
+        QCheckBox {{
+            background: transparent;
+            border: none;
+        }}
+        QCheckBox::indicator {{
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            border: 1.5px solid {hex_to_rgba(accent, 0.55)};
+            background-color: {"rgba(0, 0, 0, 0.35)" if is_dark else "rgba(0, 0, 0, 0.06)"};
+        }}
+        QCheckBox::indicator:hover {{
+            border-color: {accent};
+        }}
+        QCheckBox::indicator:checked {{
+            background-color: {accent};
+            border-color: {accent};
+        }}
+    """)
+    card.cb_select = cb
+    return cb
+
+
 def refresh_version_list(app):
     """Rebuild the version card list in the play tab from the installed versions."""
     from .version_ops import resolve_version as _resolve_ver
@@ -379,10 +413,17 @@ def refresh_version_list(app):
 
             if style == c.STYLE_GRID:
                 card.setFixedSize(cwidth, cheight)
+                if is_edit_mode:
+                    card.setCursor(Qt.PointingHandCursor)
                 cl = QVBoxLayout(card)
                 cl.setContentsMargins(16, 16, 16, 16)
                 cl.setSpacing(10)
                 cl.setAlignment(Qt.AlignCenter)
+
+                # Checkbox overlay (top-right corner) for mass edit mode
+                cb = _create_select_checkbox(card, accent, is_dark, is_edit_mode)
+                cb.move(cwidth - 40, 10)
+                cb.raise_()
 
                 icon_container = QFrame()
                 icon_container.setFixedSize(card_icon_size + 14, card_icon_size + 14)
@@ -409,6 +450,11 @@ def refresh_version_list(app):
                 lbl.setStyleSheet(f"font-size: {tsize}px; font-weight: bold; background: transparent; border: none;")
                 lbl.setAlignment(Qt.AlignCenter)
                 cl.addWidget(lbl)
+
+                card.register_child(icon_container)
+                card.register_child(icon_lbl)
+                card.register_child(lbl)
+                card.register_child(cb)
             else:
                 card.setMinimumHeight(96)
                 cl = QHBoxLayout(card)
@@ -475,31 +521,8 @@ def refresh_version_list(app):
                 cl.addLayout(text_layout, 1)
 
                 # Checkbox for mass edit mode (on the right side)
-                card.cb_select = QCheckBox()
-                card.cb_select.setFixedSize(24, 24)
-                card.cb_select.setCursor(Qt.PointingHandCursor)
-                card.cb_select.setVisible(is_edit_mode)
-                card.cb_select.setStyleSheet(f"""
-                    QCheckBox {{
-                        background: transparent;
-                        border: none;
-                    }}
-                    QCheckBox::indicator {{
-                        width: 18px;
-                        height: 18px;
-                        border-radius: 5px;
-                        border: 1.5px solid {hex_to_rgba(accent, 0.55)};
-                        background-color: {"rgba(0, 0, 0, 0.35)" if is_dark else "rgba(0, 0, 0, 0.06)"};
-                    }}
-                    QCheckBox::indicator:hover {{
-                        border-color: {accent};
-                    }}
-                    QCheckBox::indicator:checked {{
-                        background-color: {accent};
-                        border-color: {accent};
-                    }}
-                """)
-                cl.addWidget(card.cb_select, 0, Qt.AlignVCenter)
+                cb = _create_select_checkbox(card, accent, is_dark, is_edit_mode)
+                cl.addWidget(cb, 0, Qt.AlignVCenter)
 
                 # 3-dots Context Menu Button (on the right side)
                 card.btn_more = QPushButton()

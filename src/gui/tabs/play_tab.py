@@ -2516,17 +2516,28 @@ class PlayTab(QWidget):
             for card in self.app.version_cards.values():
                 if hasattr(card, "cb_select") and card.cb_select:
                     card.cb_select.setVisible(self._is_edit_mode)
+                    if not self._is_edit_mode:
+                        card.cb_select.setChecked(False)
                 if hasattr(card, "drag_grip") and card.drag_grip:
                     card.drag_grip.setVisible(self._is_edit_mode)
+                if self._is_edit_mode:
+                    card.setCursor(Qt.PointingHandCursor)
+                else:
+                    card.unsetCursor()
         self.update_theme_styles()
 
     def toggle_select_all_versions(self):
         """Select or deselect all version checkboxes in edit mode."""
         cards = getattr(self.app, "version_cards", {}).values()
-        all_checked = all(card.cb_select.isChecked() for card in cards if hasattr(card, "cb_select"))
-        for card in cards:
-            if hasattr(card, "cb_select"):
-                card.cb_select.setChecked(not all_checked)
+        checkboxes = [
+            card.cb_select for card in cards
+            if getattr(card, "cb_select", None) is not None
+        ]
+        if not checkboxes:
+            return
+        all_checked = all(cb.isChecked() for cb in checkboxes)
+        for cb in checkboxes:
+            cb.setChecked(not all_checked)
 
     def delete_selected_versions(self):
         """Delete all versions currently checked in edit mode."""
@@ -2547,7 +2558,9 @@ class PlayTab(QWidget):
             for v in selected_vers:
                 try:
                     vdir = os.path.join(self.app.active_path, c.VERSIONS_DIR, v)
-                    if os.path.exists(vdir):
+                    if os.path.islink(vdir):
+                        os.unlink(vdir)
+                    elif os.path.exists(vdir):
                         shutil.rmtree(vdir)
                 except Exception as e:
                     logger.error(f"Error deleting version {v}: {e}")
