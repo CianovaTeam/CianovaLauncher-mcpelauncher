@@ -7,7 +7,7 @@
 
   <!-- ── SEO: Primary ── -->
   <title>Cianova Launcher - Minecraft Bedrock Launcher for Linux</title>
-  <meta name="description" content="Install Cianova Launcher, a free open-source Minecraft Bedrock launcher for Linux with Flatpak, profiles, version switching, APK import, and themes." />
+  <meta name="description" content="Install Cianova Launcher, a free open-source Minecraft Bedrock launcher for Linux with Flatpak, AppImage, auto-updates, profiles, APK import, and themes." />
   <link rel="canonical" href="https://cianovalauncher.org/" />
   <link rel="sitemap" type="application/xml" href="https://cianovalauncher.org/sitemap.xml" />
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
@@ -23,7 +23,7 @@
   <meta property="og:url" content="https://cianovalauncher.org/" />
   <meta property="og:site_name" content="Cianova Launcher" />
   <meta property="og:title" content="Cianova Launcher - Minecraft Bedrock Launcher for Linux" />
-  <meta property="og:description" content="Install Cianova Launcher, a free open-source Minecraft Bedrock launcher for Linux with Flatpak, profiles, version switching, APK import, and themes." />
+  <meta property="og:description" content="Install Cianova Launcher, a free open-source Minecraft Bedrock launcher for Linux with Flatpak, AppImage, auto-updates, profiles, APK import, and themes." />
   <meta property="og:image" content="https://cianovalauncher.org/og-image.png" />
   <meta property="og:image:secure_url" content="https://cianovalauncher.org/og-image.png" />
   <meta property="og:image:type" content="image/png" />
@@ -34,7 +34,7 @@
   <!-- ── SEO: Twitter Card ── -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Cianova Launcher - Minecraft Bedrock Launcher for Linux" />
-  <meta name="twitter:description" content="Install Cianova Launcher, a free open-source Minecraft Bedrock launcher for Linux with Flatpak, profiles, version switching, APK import, and themes." />
+  <meta name="twitter:description" content="Install Cianova Launcher, a free open-source Minecraft Bedrock launcher for Linux with Flatpak, AppImage, auto-updates, profiles, APK import, and themes." />
   <meta name="twitter:image" content="https://cianovalauncher.org/og-image.png" />
   <meta name="twitter:image:alt" content="Cianova Launcher Minecraft Bedrock Launcher for Linux social preview" />
   <!-- SEO: Structured Data -->
@@ -54,7 +54,7 @@
         "@id": "https://cianovalauncher.org/#website",
         "url": "https://cianovalauncher.org/",
         "name": "Cianova Launcher",
-        "description": "Install Cianova Launcher, a free open-source Minecraft Bedrock launcher for Linux with Flatpak, profiles, version switching, APK import, and themes.",
+        "description": "Install Cianova Launcher, a free open-source Minecraft Bedrock launcher for Linux with Flatpak, AppImage, auto-updates, profiles, APK import, and themes.",
         "publisher": { "@id": "https://cianovalauncher.org/#organization" },
         "inLanguage": "en-US"
       },
@@ -63,7 +63,7 @@
         "@id": "https://cianovalauncher.org/#webpage",
         "url": "https://cianovalauncher.org/",
         "name": "Cianova Launcher - Minecraft Bedrock Launcher for Linux",
-        "description": "Install Cianova Launcher, a free open-source Minecraft Bedrock launcher for Linux with Flatpak, profiles, version switching, APK import, and themes.",
+        "description": "Install Cianova Launcher, a free open-source Minecraft Bedrock launcher for Linux with Flatpak, AppImage, auto-updates, profiles, APK import, and themes.",
         "isPartOf": { "@id": "https://cianovalauncher.org/#website" },
         "about": { "@id": "https://cianovalauncher.org/#software" },
         "primaryImageOfPage": {
@@ -95,8 +95,8 @@
         "applicationCategory": "GameApplication",
         "applicationSubCategory": "Minecraft Bedrock launcher",
         "operatingSystem": "Linux",
-        "softwareVersion": "3.1.0",
-        "description": "Cianova Launcher is a free open-source mcpelauncher GUI wrapper and Minecraft Bedrock launcher for Linux with Flatpak install support, profiles, version switching, APK imports, resource packs, game settings, system checks, and 12 visual themes.",
+        "softwareVersion": "4.0.0",
+        "description": "Cianova Launcher is a free open-source mcpelauncher GUI wrapper and Minecraft Bedrock launcher for Linux with Flatpak, AppImage, and portable installs, automatic updates, profiles, version switching, APK imports, resource packs, game settings, system checks, a built-in news feed, Discord Rich Presence, and 12 visual themes.",
         "url": "https://cianovalauncher.org/",
         "image": "https://cianovalauncher.org/icon-512.png",
         "downloadUrl": "https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases/latest",
@@ -124,7 +124,11 @@
           "Game configurator for render distance, FPS cap, VSync, gamma, controls, and audio",
           "12 color themes, light/dark/system mode, custom backgrounds, stickers, and UI scaling",
           "Nvidia Prime, Zink, GameMode, and Discord Rich Presence compatibility options",
-          "System health and dependency checker for APT, DNF, PACMAN, Flatpak, GPU, and OpenGL ES"
+          "System health and dependency checker for APT, DNF, PACMAN, Flatpak, GPU, and OpenGL ES",
+          "Automatic in-place updates for Portable and AppImage builds",
+          "Version and critical hotfix notices checked at startup and every 6 hours",
+          "Built-in Minecraft Bedrock and Cianova news feed with offline cache",
+          "Mod catalog with one-click installs and automatic DRM mod updates"
         ]
       },
       {
@@ -144,7 +148,12 @@
           {
             "@type": "Question",
             "name": "Can I use it without Flatpak?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Download the portable .tar.gz, extract it, and run ./CianovaLauncher.sh — mcpelauncher binaries are included." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Download the portable .tar.gz or the AppImage, make the AppImage executable with chmod +x, and run it — mcpelauncher binaries are included. Portable and AppImage builds update themselves from GitHub releases." }
+          },
+          {
+            "@type": "Question",
+            "name": "Is there an AppImage?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Download the latest .AppImage from Releases, make it executable with chmod +x, and run it. Portable and AppImage builds can update themselves from the latest GitHub release." }
           },
           {
             "@type": "Question",
@@ -836,7 +845,7 @@
             <div class="hero-logo-wrap">
               <img src="icon-512.png" srcset="icon-192.png 192w, icon-512.png 512w, icon.png 768w" sizes="(max-width: 480px) 160px, 260px" alt="Cianova Launcher app icon for Minecraft Bedrock on Linux" class="hero-icon-big" width="260" height="260" fetchpriority="high" loading="eager" decoding="async" />
               <span class="hero-brand-label">Cianova Launcher</span>
-              <span class="hero-brand-version">v3.1.0 &nbsp;·&nbsp; Open Source</span>
+              <span class="hero-brand-version">v4.0.0 &nbsp;·&nbsp; Open Source</span>
             </div>
           </div>
 
@@ -857,8 +866,8 @@
         <span class="stat-lbl">Visual Customization</span>
       </div>
       <div class="stat-item">
-        <span class="stat-val"><em>4</em> Install Methods</span>
-        <span class="stat-lbl">Flatpak / Bundle / Binary / Source</span>
+        <span class="stat-val"><em>5</em> Install Methods</span>
+        <span class="stat-lbl">Flatpak / Bundle / AppImage / Portable / Source</span>
       </div>
       <div class="stat-item">
         <span class="stat-val">PySide<em>6</em></span>
@@ -952,6 +961,38 @@
           <h3>System &amp; Dependency Checks</h3>
           <p>Hardware compatibility validator, dependency resolver (APT/DNF/PACMAN), Flatpak runtime verification, and execution logs.</p>
         </div>
+        <div class="feat-card">
+          <div class="feat-header">
+            <div class="feat-icon"><img src="assets/icons/check.svg" alt="" width="20" height="20" /></div>
+            <span class="feat-metric">Portable + AppImage</span>
+          </div>
+          <h3>Automatic Updates</h3>
+          <p>Version and critical hotfix notices include an Update button that downloads the new release, replaces the current install, and restarts the launcher. Flatpak updates come from the repository.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-header">
+            <div class="feat-icon"><img src="assets/icons/versions.svg" alt="" width="20" height="20" /></div>
+            <span class="feat-metric">Every 6 hours</span>
+          </div>
+          <h3>Version &amp; Hotfix Notices</h3>
+          <p>Checks the official version feed at startup and every 6 hours. Critical hotfixes are announced in-app with optional or forced alerts.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-header">
+            <div class="feat-icon"><img src="assets/icons/community.svg" alt="" width="20" height="20" /></div>
+            <span class="feat-metric">Minecraft + Cianova</span>
+          </div>
+          <h3>News Feed</h3>
+          <p>A built-in carousel on the Play tab shows the latest Minecraft Bedrock and Cianova news with images, a full reader, offline cache, and type filter.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-header">
+            <div class="feat-icon"><img src="assets/icons/resource.svg" alt="" width="20" height="20" /></div>
+            <span class="feat-metric">One-click installs</span>
+          </div>
+          <h3>Mods &amp; DRM Manager</h3>
+          <p>Browse the mcpelauncher-moddb catalog, install mods with one click, toggle .so mods, and keep the DRM mod updated automatically.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -963,11 +1004,11 @@
       <h2 class="section-title">Install Cianova Launcher on Linux</h2>
       <p class="section-sub">
         Flatpak is recommended for automatic updates and sandboxed stability.
-        Portable and source options are also available.
+        Portable, AppImage, and source options are also available.
       </p>
       <div class="download-grid">
         <div class="dl-note">
-          <strong>Requirements:</strong> Linux x86_64, OpenGL ES 3.0 support, and a valid Minecraft Bedrock license from Google Play. Flatpak is recommended, but portable and source builds are available.
+          <strong>Requirements:</strong> Linux x86_64, OpenGL ES 3.0 support, and a valid Minecraft Bedrock license from Google Play. Flatpak is recommended, but portable, AppImage, and source builds are available.
         </div>
         <div class="download-card featured">
           <div class="dl-label">Recommended</div>
@@ -1016,7 +1057,7 @@
             </div>
             <div class="dl-step">
               <span class="sn">2</span>
-              <div>Install the bundle:<code>flatpak install --user CianovaLauncher-v3.1.0.flatpak</code></div>
+              <div>Install the bundle:<code>flatpak install --user CianovaLauncher-v4.0.0.flatpak</code></div>
             </div>
             <div class="dl-step">
               <span class="sn">3</span>
@@ -1027,17 +1068,34 @@
         </div>
 
         <div class="download-card">
-          <div class="dl-label">Portable</div>
-          <h3>Portable Binary (.tar.gz)</h3>
-          <p class="meta">Extract and run. Includes pre-compiled mcpelauncher binaries and libraries.</p>
+          <div class="dl-label">AppImage</div>
+          <h3>Portable AppImage (.AppImage)</h3>
+          <p class="meta">One self-contained file with Qt, QtWebEngine, and mcpelauncher binaries. Supports automatic updates from GitHub releases.</p>
           <div class="dl-steps">
             <div class="dl-step">
               <span class="sn">1</span>
-              <div>Download and extract:<code>tar -xzf CianovaLauncher-v3.1.0.tar.gz</code></div>
+              <div>Download and make it executable:<code>chmod +x CianovaLauncher-v4.0.0-x86_64.AppImage</code></div>
             </div>
             <div class="dl-step">
               <span class="sn">2</span>
-              <div>Run the launcher:<code>cd CianovaLauncher-v3.1.0 &amp;&amp; ./CianovaLauncher.sh</code></div>
+              <div>Run the launcher:<code>./CianovaLauncher-v4.0.0-x86_64.AppImage</code></div>
+            </div>
+          </div>
+          <a href="https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Download .AppImage</a>
+        </div>
+
+        <div class="download-card">
+          <div class="dl-label">Portable</div>
+          <h3>Portable Binary (.tar.gz)</h3>
+          <p class="meta">Extract and run. Includes pre-compiled mcpelauncher binaries and libraries; updates itself from GitHub releases.</p>
+          <div class="dl-steps">
+            <div class="dl-step">
+              <span class="sn">1</span>
+              <div>Download and extract:<code>tar -xzf CianovaLauncher-v4.0.0.tar.gz</code></div>
+            </div>
+            <div class="dl-step">
+              <span class="sn">2</span>
+              <div>Run the launcher:<code>cd CianovaLauncher-v4.0.0 &amp;&amp; ./CianovaLauncher.sh</code></div>
             </div>
           </div>
           <a href="https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Download .tar.gz</a>
@@ -1063,7 +1121,7 @@
         <div class="dl-note">
           <strong>Note:</strong> Cianova Launcher requires the
           <a href="https://github.com/minecraft-linux/mcpelauncher-manifest" target="_blank" rel="noopener noreferrer">mcpelauncher-manifest</a>
-          binaries. The Flatpak and portable bundles include them. If building
+          binaries. The Flatpak, portable, and AppImage bundles include them. If building
           from source, place the binaries in a <code>bin/</code> folder inside
           the launcher root. See the
           <a href="https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/blob/mainqt6/Docs/MANUAL%20DE%20USO.md" target="_blank" rel="noopener noreferrer">User Manual</a>
@@ -1119,7 +1177,11 @@
             </details>
             <details class="faq-item">
               <summary>Can I use it without Flatpak?</summary>
-              <p>Yes. Download the portable .tar.gz, extract it, and run <code>./CianovaLauncher.sh</code> — mcpelauncher binaries are included.</p>
+              <p>Yes. Download the portable .tar.gz or the AppImage, make the AppImage executable with <code>chmod +x</code>, and run it — mcpelauncher binaries are included. Portable and AppImage builds update themselves from GitHub releases.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Is there an AppImage?</summary>
+              <p>Yes. Download the latest .AppImage from Releases, make it executable with <code>chmod +x</code>, and run it. Portable and AppImage builds can update themselves from the latest GitHub release.</p>
             </details>
             <details class="faq-item">
               <summary>Is this an official mcpelauncher product?</summary>
