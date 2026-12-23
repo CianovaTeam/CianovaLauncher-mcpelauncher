@@ -27,6 +27,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Tarjetas de Versión Ampliadas**: Incrementado el tamaño base a 200×200px con iconos de 96px para destacar la selección de versión.
 
 ### 🛠️ Corregido
+- **Discord Rich Presence**: al cerrar el juego (o si falla el lanzamiento) la presencia vuelve a "Browsing launcher" en lugar de quedarse en "Playing"; las actualizaciones de RPC se serializan para evitar escrituras concurrentes al socket.
+- **Carrusel de noticias clickeable**: hacer clic en la tarjeta abre el lector incluso cuando se muestran los avisos locales de respaldo sin índice remoto cacheado.
 - **Inicio de sesión Microsoft (`mcpelauncher-webview`)**: se sanea el entorno Qt/locale heredado por los procesos hijos (sin escalado fraccional y con locale UTF-8), se empaqueta el runtime QtWebEngine/QML en portable y AppImage, se añaden las dependencias QML faltantes al mapa de dependencias nativas/AppImage y Flatpak reutiliza `io.qt.qtwebengine.BaseApp` sin duplicar el runtime.
 - **Builds de desarrollo sin avisos de actualización**: `0.0.0-dev` ordena por debajo de cualquier release, así que la comprobación remota siempre ofrecía "actualizar". Ahora los builds dev omiten por completo la consulta de versión/hotfix (`is_dev_build`).
 - **Carrusel de noticias estable**: el banner tiene altura acotada y el título/descripción reservan un número fijo de líneas; los textos largos se recortan con elipsis y tooltip. Cambiar de noticia ya no redimensiona la tarjeta ni mueve el resto del panel.

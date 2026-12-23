@@ -2245,6 +2245,9 @@ class CianovaLauncherApp(QMainWindow):
             if hasattr(self.play_tab, "set_game_status"):
                 self.play_tab.set_game_status(False)
             self._set_persistent_game_indicator(False)
+            # Reset Discord presence when game ends
+            if hasattr(self, '_discord_rpc') and self._discord_rpc:
+                self._discord_rpc.set_idle()
 
     def manage_desktop_shortcut(self):
         """Open the version manager to manage desktop shortcuts."""

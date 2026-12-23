@@ -162,9 +162,17 @@ class DiscordRPC:
     def _connect(self):
         try:
             self._find_discord_socket()
-            self._rpc = Presence(self._client_id)
-            self._rpc.connect()
-            self._connected = True
+            rpc = Presence(self._client_id)
+            rpc.connect()
+            with self._lock:
+                if not self._running:
+                    try:
+                        rpc.close()
+                    except Exception:
+                        pass
+                    return False
+                self._rpc = rpc
+                self._connected = True
             logger.info("Discord RPC connected")
             return True
         except Exception as e:
@@ -188,32 +196,32 @@ class DiscordRPC:
 
             with self._lock:
                 presence = self._last_presence
-
-            if presence:
-                details, state, start, large_image, large_text, small_image, small_text = presence
-                try:
-                    kwargs = dict(details=details)
-                    if state is not None:
-                        kwargs["state"] = state
-                    if start is not None:
-                        kwargs["start"] = start
-                    if large_image is not None:
-                        kwargs["large_image"] = large_image
-                    if large_text is not None:
-                        kwargs["large_text"] = large_text
-                    if small_image is not None:
-                        kwargs["small_image"] = small_image
-                    if small_text is not None:
-                        kwargs["small_text"] = small_text
-                    self._rpc.update(**kwargs)
-                except Exception as e:
-                    logger.debug(f"Discord RPC update failed: {e}")
-                    self._connected = False
+                rpc = self._rpc
+                if presence and rpc:
+                    details, state, start, large_image, large_text, small_image, small_text = presence
                     try:
-                        self._rpc.close()
-                    except Exception:
-                        pass
-                    self._rpc = None
+                        kwargs = dict(details=details)
+                        if state is not None:
+                            kwargs["state"] = state
+                        if start is not None:
+                            kwargs["start"] = start
+                        if large_image is not None:
+                            kwargs["large_image"] = large_image
+                        if large_text is not None:
+                            kwargs["large_text"] = large_text
+                        if small_image is not None:
+                            kwargs["small_image"] = small_image
+                        if small_text is not None:
+                            kwargs["small_text"] = small_text
+                        rpc.update(**kwargs)
+                    except Exception as e:
+                        logger.debug(f"Discord RPC update failed: {e}")
+                        self._connected = False
+                        try:
+                            rpc.close()
+                        except Exception:
+                            pass
+                        self._rpc = None
 
             stop_event.wait(15)
 

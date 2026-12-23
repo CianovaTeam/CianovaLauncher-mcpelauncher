@@ -5,7 +5,9 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPixmap
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from src import constants as c
@@ -97,7 +99,20 @@ def test_carousel_hides_when_filter_is_none(qapp, cache_dir):
     assert card._items == []
 
 
-def test_carousel_uses_local_fallback_without_cache(qapp, tmp_path):
+def _capture_dialog(monkeypatch):
+    from src.gui.news_feed_dialog import NewsFeedDialog
+
+    opened = []
+    monkeypatch.setattr(NewsFeedDialog, "_show_body", lambda self, item: None)
+    monkeypatch.setattr(
+        NewsFeedDialog, "exec",
+        lambda self: opened.append(list(self.items)) or 0,
+    )
+    return opened
+
+
+def test_carousel_uses_local_fallback_without_cache(qapp, tmp_path, monkeypatch):
+    opened = _capture_dialog(monkeypatch)
     app = StubApp(tmp_path / "empty")
     card = NewsCarouselCard(app=app)
     card.refresh_from_service()
@@ -105,8 +120,11 @@ def test_carousel_uses_local_fallback_without_cache(qapp, tmp_path):
     assert card.isHidden() is False
     assert len(card._items) == 4
     assert all(page["item"] is None for page in card._items)
-    # Fallback pages have nothing to open.
+
     card.open_feed()
+    assert len(opened) == 1
+    assert len(opened[0]) == 4
+    assert opened[0][0].title == card._items[0]["title"]
 
 
 def test_carousel_hides_when_cache_is_empty(qapp, tmp_path):
@@ -224,4 +242,45 @@ def test_carousel_truncates_long_text_and_keeps_it_in_the_tooltip(qapp, cache_di
     assert len(card.lbl_title.text()) <= 73
     assert card.lbl_title.toolTip()
     assert card.lbl_desc.toolTip()
+    host.close()
+
+
+def test_carousel_click_opens_feed_dialog_with_cached_items(qapp, cache_dir, monkeypatch):
+    opened = _capture_dialog(monkeypatch)
+    card, host = _hosted_card(qapp, cache_dir)
+    card.refresh_from_service()
+    for _ in range(4):
+        qapp.processEvents()
+
+    QTest.mouseClick(card.lbl_title, Qt.LeftButton)
+    for _ in range(4):
+        qapp.processEvents()
+
+    assert len(opened) == 1
+    assert [item.id for item in opened[0]] == ["cianova-v4.0.0", "bedrock-26.60"]
+    host.close()
+
+
+def test_carousel_click_opens_feed_dialog_with_fallback_items(qapp, tmp_path, monkeypatch):
+    opened = _capture_dialog(monkeypatch)
+    app = StubApp(tmp_path / "empty")
+    card = NewsCarouselCard(app=app)
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.addWidget(card)
+    layout.addStretch(1)
+    host.resize(360, 700)
+    host.show()
+    card.refresh_from_service()
+    for _ in range(4):
+        qapp.processEvents()
+
+    QTest.mouseClick(card.lbl_title, Qt.LeftButton)
+    for _ in range(4):
+        qapp.processEvents()
+
+    assert len(opened) == 1
+    assert len(opened[0]) == 4
+    assert opened[0][0].title == card._items[0]["title"]
     host.close()

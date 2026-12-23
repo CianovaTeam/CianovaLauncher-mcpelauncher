@@ -973,6 +973,8 @@ def launch_game(app):
             logger.info("Launching without closing launcher.")
     except Exception as e:
         logger.error(f"Launch error: {e}")
+        if hasattr(app, '_discord_rpc') and app._discord_rpc:
+            app._discord_rpc.set_idle()
         messagebox.showerror(app, c.t("UI_ERROR_TITLE"), c.t("UI_LAUNCH_ERROR_MSG", error=e))
 
 

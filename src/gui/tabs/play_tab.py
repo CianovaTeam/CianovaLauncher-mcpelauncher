@@ -469,19 +469,47 @@ class NewsCarouselCard(QFrame):
 
     # Actions ---------------------------------------------------------------
 
+    def _fallback_feed_items(self):
+        """Build dialog items from the currently shown pages (local placeholders)."""
+        from src.core.news_service import NewsItem
+
+        items = []
+        for index, page in enumerate(self._items):
+            item = page.get("item")
+            if item is not None:
+                items.append(item)
+                continue
+            title = str(page.get("title") or "").strip()
+            summary = str(page.get("desc") or "").strip()
+            if not title or not summary:
+                continue
+            items.append(
+                NewsItem(
+                    id=f"local-{index}",
+                    type=str(page.get("type") or ""),
+                    title=title,
+                    summary=summary,
+                    published=str(page.get("published") or ""),
+                    image=str(page.get("image") or ""),
+                )
+            )
+        return items
+
     def open_feed(self):
-        page = self._items[self._current_index] if self._items else None
-        if not page or page.get("item") is None:
+        if not self._items:
             return
         service = getattr(self.app, "news_service", None) if self.app else None
         if service is None:
             return
         from src.gui.news_feed_dialog import NewsFeedDialog
+
         items = service.get_items(
             self._current_filter(),
             self._current_lang(),
             limit=c.NEWS_FEED_ITEMS,
         )
+        if not items:
+            items = self._fallback_feed_items()
         if not items:
             return
         self._timer.stop()
