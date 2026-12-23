@@ -1,4 +1,4 @@
 User-agent: *
-Allow: /CianovaLauncher-mcpelauncher/
+Allow: /
 
-Sitemap: https://plagaplusdev.github.io/CianovaLauncher-mcpelauncher/sitemap.xml
+Sitemap: https://cianovalauncher.org/sitemap.xml

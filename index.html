@@ -95,12 +95,14 @@
         "applicationCategory": "GameApplication",
         "applicationSubCategory": "Minecraft Bedrock launcher",
         "operatingSystem": "Linux",
-        "softwareVersion": "3.0",
+        "softwareVersion": "3.1.0",
         "description": "Cianova Launcher is a free open-source mcpelauncher GUI wrapper and Minecraft Bedrock launcher for Linux with Flatpak install support, profiles, version switching, APK imports, resource packs, game settings, system checks, and 12 visual themes.",
         "url": "https://cianovalauncher.org/",
         "image": "https://cianovalauncher.org/icon-512.png",
-        "downloadUrl": "https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases",
+        "downloadUrl": "https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases/latest",
         "installUrl": "https://cianovalauncher.org/#download",
+        "releaseNotes": "https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/blob/mainqt6/Docs/Changelog.md",
+        "sameAs": ["https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher"],
         "license": "https://opensource.org/licenses/GPL-3.0",
         "isAccessibleForFree": true,
         "offers": {
@@ -131,23 +133,23 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Does Cianova Launcher include Minecraft?",
-            "acceptedAnswer": { "@type": "Answer", "text": "No. You must own Minecraft Bedrock on Google Play. The launcher can download official versions via Google Play, or install APKs that you obtain by your own means. Cianova Launcher does not distribute game files." }
+            "name": "Does it include Minecraft?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. You must own Minecraft Bedrock on Google Play. The launcher can download official versions via Google Play (requires your account), or you can install APKs that you obtain by your own means. Cianova Launcher does not distribute game files." }
           },
           {
             "@type": "Question",
-            "name": "Does Cianova Launcher work with Nvidia GPUs on Linux?",
-            "acceptedAnswer": { "@type": "Answer", "text": "It includes optional Nvidia Prime and Zink compatibility modes. Results vary by driver and GPU; toggle them in Settings." }
+            "name": "Does it work with Nvidia?",
+            "acceptedAnswer": { "@type": "Answer", "text": "It includes optional Nvidia Prime and Zink compatibility modes. Results vary by driver and GPU — toggle them in Settings." }
           },
           {
             "@type": "Question",
-            "name": "Can I use Cianova Launcher without Flatpak?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Download the portable tar.gz, place the mcpelauncher binaries in a bin folder, and run ./CianovaLauncher.sh." }
+            "name": "Can I use it without Flatpak?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Download the portable .tar.gz, extract it, and run ./CianovaLauncher.sh — mcpelauncher binaries are included." }
           },
           {
             "@type": "Question",
-            "name": "Is Cianova Launcher an official mcpelauncher product?",
-            "acceptedAnswer": { "@type": "Answer", "text": "No. Cianova Launcher is an independent GUI wrapper that uses mcpelauncher binaries, but it is not affiliated with or endorsed by its authors." }
+            "name": "Is this an official mcpelauncher product?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. Cianova Launcher is an independent project. It is a GUI wrapper that uses mcpelauncher binaries, but it is not affiliated with or endorsed by its authors." }
           }
         ]
       }
@@ -834,7 +836,7 @@
             <div class="hero-logo-wrap">
               <img src="icon-512.png" srcset="icon-192.png 192w, icon-512.png 512w, icon.png 768w" sizes="(max-width: 480px) 160px, 260px" alt="Cianova Launcher app icon for Minecraft Bedrock on Linux" class="hero-icon-big" width="260" height="260" fetchpriority="high" loading="eager" decoding="async" />
               <span class="hero-brand-label">Cianova Launcher</span>
-              <span class="hero-brand-version">v3.0 &nbsp;·&nbsp; Open Source</span>
+              <span class="hero-brand-version">v3.1.0 &nbsp;·&nbsp; Open Source</span>
             </div>
           </div>
 
@@ -1014,41 +1016,41 @@
             </div>
             <div class="dl-step">
               <span class="sn">2</span>
-              <div>Install the bundle:<code>flatpak install --user CianovaLauncher.flatpak</code></div>
+              <div>Install the bundle:<code>flatpak install --user CianovaLauncher-v3.1.0.flatpak</code></div>
             </div>
             <div class="dl-step">
               <span class="sn">3</span>
               <div>Install required runtimes:<code>flatpak install org.kde.Platform//6.10 io.qt.qtwebengine.BaseApp//6.10</code></div>
             </div>
           </div>
-          <a href="https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Download .flatpak</a>
+          <a href="https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Download .flatpak</a>
         </div>
 
         <div class="download-card">
           <div class="dl-label">Portable</div>
-          <h3>Compiled Binary (.tar.gz)</h3>
+          <h3>Portable Binary (.tar.gz)</h3>
           <p class="meta">Extract and run. Includes pre-compiled mcpelauncher binaries and libraries.</p>
           <div class="dl-steps">
             <div class="dl-step">
               <span class="sn">1</span>
-              <div>Download and extract:<code>tar -xzf CianovaLauncher-v3.0.tar.gz</code></div>
+              <div>Download and extract:<code>tar -xzf CianovaLauncher-v3.1.0.tar.gz</code></div>
             </div>
             <div class="dl-step">
               <span class="sn">2</span>
-              <div>Run the launcher:<code>./CianovaLauncher.sh</code></div>
+              <div>Run the launcher:<code>cd CianovaLauncher-v3.1.0 &amp;&amp; ./CianovaLauncher.sh</code></div>
             </div>
           </div>
-          <a href="https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Download .tar.gz</a>
+          <a href="https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Download .tar.gz</a>
         </div>
 
         <div class="download-card">
           <div class="dl-label">Source</div>
           <h3>From Source</h3>
-          <p class="meta">Python 3.10+, PySide6. Clone, install deps, and run.</p>
+          <p class="meta">Python 3.10+ and PySide6. Clone, install deps, and run.</p>
           <div class="dl-steps">
             <div class="dl-step">
               <span class="sn">1</span>
-              <div>Install dependencies:<code>pip install PySide6 Pillow</code></div>
+              <div>Install dependencies:<code>pip install -r requirements.txt</code></div>
             </div>
             <div class="dl-step">
               <span class="sn">2</span>
@@ -1117,7 +1119,7 @@
             </details>
             <details class="faq-item">
               <summary>Can I use it without Flatpak?</summary>
-              <p>Yes. Download the portable .tar.gz, place the mcpelauncher binaries in a <code>bin/</code> folder, and run <code>./CianovaLauncher.sh</code>.</p>
+              <p>Yes. Download the portable .tar.gz, extract it, and run <code>./CianovaLauncher.sh</code> — mcpelauncher binaries are included.</p>
             </details>
             <details class="faq-item">
               <summary>Is this an official mcpelauncher product?</summary>
