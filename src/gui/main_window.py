@@ -2267,7 +2267,7 @@ class CianovaLauncherApp(QMainWindow):
             t = getattr(self._update_checker, '_thread', None)
             if t and isinstance(t, QThread) and t.isRunning():
                 workers.append(t)
-        for attr in ('_drm_update_worker', '_drm_worker'):
+        for attr in ('_drm_update_worker', '_drm_worker', '_launcher_update_worker'):
             w = getattr(self, attr, None)
             if w and isinstance(w, QThread) and w.isRunning():
                 workers.append(w)
@@ -2391,7 +2391,7 @@ class CianovaLauncherApp(QMainWindow):
             self.config_manager.set(c.CONFIG_KEY_UPDATE_LAST_CHECK, 0)
 
         if hotfix:
-            self._handle_hotfix(hotfix)
+            self._handle_hotfix(hotfix, remote_ver or c.VERSION_LAUNCHER)
 
         if available and remote_ver != ignored:
             dialog = messagebox.CustomDialog(
@@ -2400,11 +2400,105 @@ class CianovaLauncherApp(QMainWindow):
                 options=[c.t("UI_HOTFIX_UPDATE"), c.t("UI_BUTTON_CLOSE")])
             dialog.exec()
             if dialog.result_value == c.t("UI_HOTFIX_UPDATE"):
-                self._open_update_page()
+                self._start_self_update(remote_ver)
 
     def _open_update_page(self):
-        """Open the official download page (used by the update/hotfix dialogs)."""
+        """Open the official download page (fallback for Flatpak/dev/errors)."""
         QDesktopServices.openUrl(QUrl(c.UPDATE_PAGE_URL))
+
+    def _start_self_update(self, target_version):
+        """Download and apply the update in place for Portable/AppImage.
+
+        Flatpak and development builds keep using the official download page.
+        """
+        from src.core import self_update
+        from src.gui.progress_dialog import ProgressDialog
+
+        kind = self_update.detect_install_kind()
+        if kind not in ("portable", "appimage"):
+            self._open_update_page()
+            return
+
+        worker = getattr(self, "_launcher_update_worker", None)
+        if worker is not None and isinstance(worker, QThread) and worker.isRunning():
+            return
+
+        try:
+            version = self_update.normalize_version(target_version)
+            url = self_update.build_asset_url(version, kind)
+        except self_update.UpdateError as exc:
+            logger.warning(f"No se pudo iniciar la actualización automática: {exc}")
+            self._open_update_page()
+            return
+
+        dialog = ProgressDialog(
+            self,
+            c.t("UI_UPDATER_TITLE"),
+            c.t("UI_UPDATER_DOWNLOADING", version=f"v{version}"),
+        )
+        dialog.setModal(True)
+        dialog.show()
+        self._launcher_update_dialog = dialog
+
+        worker = self_update.LauncherUpdateWorker(kind, version, url, parent=self)
+        self._launcher_update_worker = worker
+        worker.progress.connect(lambda received, total: dialog.set_progress(received, total))
+        worker.status.connect(dialog.set_message)
+        worker.prepared.connect(self._on_update_prepared)
+        worker.failed.connect(self._on_update_failed)
+        worker.start()
+
+    def _close_update_dialog(self):
+        dialog = getattr(self, "_launcher_update_dialog", None)
+        if dialog is not None:
+            try:
+                dialog.close()
+            except Exception:
+                pass
+            self._launcher_update_dialog = None
+
+    def _release_update_worker(self):
+        worker = getattr(self, "_launcher_update_worker", None)
+        if worker is not None:
+            try:
+                worker.wait(1000)
+            except Exception:
+                pass
+            self._launcher_update_worker = None
+
+    def _on_update_prepared(self, plan):
+        from src.core import self_update
+
+        self._close_update_dialog()
+        self._release_update_worker()
+        try:
+            self_update.apply_update_plan(plan)
+        except Exception as exc:
+            logger.error(f"No se pudo aplicar la actualización: {exc}")
+            messagebox.showerror(
+                self,
+                c.t("UI_UPDATER_ERROR_TITLE"),
+                c.t("UI_UPDATER_ERROR_MSG", error=str(exc), url=c.UPDATE_PAGE_URL),
+            )
+            return
+        logger.info(f"Actualización {plan.version} preparada; reiniciando CianovaLauncher.")
+        QTimer.singleShot(0, self._quit_for_update)
+
+    def _quit_for_update(self):
+        self.close()
+        app = QApplication.instance()
+        if app is not None:
+            app.quit()
+
+    def _on_update_failed(self, error):
+        self._close_update_dialog()
+        self._release_update_worker()
+        logger.error(f"Error en la actualización automática: {error}")
+        messagebox.showerror(
+            self,
+            c.t("UI_UPDATER_ERROR_TITLE"),
+            c.t("UI_UPDATER_ERROR_MSG", error=error, url=c.UPDATE_PAGE_URL),
+        )
 
     # ── DRM mod (mcpelauncher-updates) ─────────────────────────────────────
 
@@ -2521,7 +2615,7 @@ class CianovaLauncherApp(QMainWindow):
         logger.warning(f"No se pudo actualizar el feed de noticias: {error}")
         self.refresh_news()
 
-    def _handle_hotfix(self, hotfix):
+    def _handle_hotfix(self, hotfix, target_version=""):
         """Show the hotfix dialog unless its id was already acknowledged/ignored."""
         ignored_hf = self.config.get(c.CONFIG_KEY_UPDATE_IGNORE_HOTFIX, "")
         if not should_notify_hotfix(hotfix, ignored_hf):
@@ -2543,7 +2637,7 @@ class CianovaLauncherApp(QMainWindow):
         dialog.exec()
 
         if dialog.result_value == c.t("UI_HOTFIX_UPDATE"):
-            self._open_update_page()
+            self._start_self_update(target_version or c.VERSION_LAUNCHER)
         elif dialog.result_value == c.t("UI_HOTFIX_IGNORE"):
             self.config_manager.set(c.CONFIG_KEY_UPDATE_IGNORE_HOTFIX, hf_id)
 

@@ -455,7 +455,7 @@ flatpak build-bundle → CianovaLauncher.flatpak
 - Firmado con GPG
 - Solo x86_64 por ahora
 - Update information embebida (`gh-releases-zsync|CianovaTeam|CianovaLauncher-mcpelauncher|latest|CianovaLauncher-*-x86_64.AppImage.zsync`) y asset `.zsync` publicado junto al AppImage para autoactualización con **GearLever** / **AppImageUpdate**
-- El launcher no se reemplaza a sí mismo: el aviso de versión/hotfix abre la web oficial; en AppImage la actualización del binario la hace la herramienta externa (GearLever/AppImageUpdate) o una descarga manual
+- Autoactualización desde el launcher: `UpdateChecker` → botón *Actualizar* → `self_update.LauncherUpdateWorker` descarga el AppImage de la release, valida cabecera ELF/AppImage, reemplaza el archivo con `os.replace`, lo relanza y cierra el proceso actual
 
 ### Portable tar.gz
 ```
@@ -465,6 +465,12 @@ CianovaLauncher-v3.2.tar.gz
 ├── libs_mc/               ← libsqliteX.so, gamecontrollerdb.txt
 └── CianovaLauncher.sh     ← script de lanzamiento
 ```
+
+### Actualización automática (`src/core/self_update.py`)
+- `detect_install_kind()` distingue `flatpak`, `appimage` (variable `APPIMAGE`), `portable` (build congelado con `CianovaLauncher.sh` + `_internal`) y `unknown`.
+- Portable: descarga `CianovaLauncher-vX.Y.Z.tar.gz` a un directorio temporal hermano, extrae con filtro seguro de `tarfile`, valida la carpeta `CianovaLauncher-vX.Y.Z/` y lanza un helper `/bin/sh` desacoplado que espera el cierre del proceso, intercambia las carpetas (con rollback) y arranca el nuevo `CianovaLauncher.sh`.
+- AppImage: descarga `CianovaLauncher-vX.Y.Z-x86_64.AppImage` junto al AppImage actual, valida los magic bytes, lo reemplaza atómicamente y lo relanza.
+- El progreso se muestra en `ProgressDialog` (`set_progress(received, total)`); los errores ofrecen la descarga manual desde `UPDATE_PAGE_URL`. Flatpak y builds dev siguen abriendo la web oficial.
 
 ---
 

@@ -164,7 +164,10 @@ Al ejecutar el launcher por primera vez (o con `--first-wizard`), un asistente d
 ---
 
 ## 🔔 7. Update Checker
-Consulta `version.json` en GitHub Pages al iniciar y cada 6 horas mientras la app sigue abierta. Si hay una versión más reciente o un hotfix crítico, muestra un aviso con botón **Actualizar** que abre la web oficial de descarga. En AppImage, GearLever/AppImageUpdate pueden aplicar la actualización usando el `.zsync` publicado en cada release.
+Consulta `version.json` en GitHub Pages al iniciar y cada 6 horas mientras la app sigue abierta. Si hay una versión más reciente o un hotfix crítico, muestra un aviso con botón **Actualizar**:
+- **Portable**: descarga el `.tar.gz` de la release con ventana de progreso, sustituye la carpeta y reinicia el launcher.
+- **AppImage**: descarga el nuevo AppImage, lo valida, reemplaza el archivo y lo relanza. También puedes usar GearLever/AppImageUpdate con el `.zsync` publicado.
+- **Flatpak / desarrollo**: abre la web oficial de descarga (`cianovalauncher.org`).
 
 ---
 

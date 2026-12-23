@@ -711,6 +711,16 @@ UI_HOTFIX_MSG = "Hay una corrección urgente disponible para tu versión:\n\n{bo
 UI_HOTFIX_UPDATE = "Actualizar"
 UI_HOTFIX_IGNORE = "Ignorar"
 
+# --- Actualización automática (Portable / AppImage) ---
+UI_UPDATER_TITLE = "Actualizando CianovaLauncher"
+UI_UPDATER_DOWNLOADING = "Descargando CianovaLauncher {version}..."
+UI_UPDATER_PREPARING = "Preparando la actualización..."
+UI_UPDATER_ERROR_TITLE = "Error al actualizar"
+UI_UPDATER_ERROR_MSG = "No se pudo actualizar automáticamente:\n\n{error}\n\nPuedes descargar la última versión manualmente desde {url}"
+UI_UPDATER_NOT_WRITABLE = "No hay permisos de escritura en {path}."
+UI_UPDATER_INVALID_APPIMAGE = "El archivo descargado no es un AppImage válido."
+UI_UPDATER_INVALID_ARCHIVE = "El paquete descargado no contiene una actualización válida de CianovaLauncher."
+
 # ── Play Button and Dynamic UI ──
 UI_PLAY_BUTTON = "JUGAR"
 UI_INSTALL_VIEW_TITLE = "INSTALACIÓN DE VERSIONES DE MINECRAFT"

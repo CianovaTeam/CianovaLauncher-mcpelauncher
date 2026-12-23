@@ -126,7 +126,7 @@ Un hotfix **re-publica una versión ya existente** para que los usuarios que ya 
 2. `version`: la versión **ya publicada** (p. ej. `v4.0.0`).
 3. `is_hotfix`: ✅ y `hotfix_reason`: descripción del problema crítico (obligatoria).
 4. `hotfix_force`: ✅ solo si el usuario no debe poder ignorarlo.
-5. Al terminar, `version.json` incluye `hotfix: { id, title, body, force }`; los clientes lo ven en la siguiente comprobación (cada 6 h o al arrancar) y el botón **Actualizar** abre `https://cianovalauncher.org/`.
+5. Al terminar, `version.json` incluye `hotfix: { id, title, body, force }`; los clientes lo ven en la siguiente comprobación (cada 6 h o al arrancar). El botón **Actualizar** descarga y aplica el asset de la release en Portable/AppImage, o abre `https://cianovalauncher.org/` en Flatpak/dev. Los assets se sobrescriben en el mismo tag, por lo que el `version.json` no debe publicarse antes de que `appimage` termine.
 6. Un release normal posterior borra automáticamente el bloque `hotfix`.
 
 ---

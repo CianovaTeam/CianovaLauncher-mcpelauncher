@@ -47,5 +47,20 @@ class ProgressDialog(QDialog):
     def set_message(self, text):
         self.label.setText(text)
 
+    def set_progress(self, received, total=0):
+        """Show determinate progress when the total size is known."""
+        try:
+            received = int(received)
+            total = int(total or 0)
+        except (TypeError, ValueError):
+            received, total = 0, 0
+        if total > 0:
+            self.progressbar.setRange(0, total)
+            self.progressbar.setValue(max(0, min(received, total)))
+            self.progressbar.setFormat("%p%")
+        else:
+            self.progressbar.setRange(0, 0)
+            self.progressbar.setFormat("")
+
     def close(self):
         self.accept()
