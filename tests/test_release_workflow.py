@@ -103,3 +103,22 @@ def test_flatpak_repo_deploy_targets_flatpak_app_without_accumulating(jobs):
     assert "destination_dir: ./repo_dist" in deploy
     assert "personal_token: ${{ secrets.FLATPAK_APP_TOKEN }}" in deploy
     assert re.search(r"^\s+keep_files:\s*false\s*$", deploy, re.MULTILINE)
+
+
+def test_appimage_embeds_update_information_for_gearlever_and_appimageupdate(jobs):
+    """El AppImage debe poder autoactualizarse (GearLever/AppImageUpdate)."""
+    appimage = jobs["appimage"]
+    assert "zsync" in appimage  # provee zsyncmake para generar el delta
+    assert "--updateinformation" in appimage
+    assert (
+        "gh-releases-zsync|CianovaTeam|CianovaLauncher-mcpelauncher|latest|"
+        "CianovaLauncher-*-x86_64.AppImage.zsync"
+    ) in appimage
+
+
+def test_appimage_uploads_zsync_asset_alongside_appimage(jobs):
+    appimage = jobs["appimage"]
+    # Release + artefacto de dry-run deben incluir ambos ficheros.
+    assert appimage.count("CianovaLauncher-${{ env.VERSION }}-x86_64.AppImage.zsync") >= 2
+    assert "test -f \"CianovaLauncher-${VERSION}-x86_64.AppImage.zsync\"" in appimage
+    assert "files: |" in appimage

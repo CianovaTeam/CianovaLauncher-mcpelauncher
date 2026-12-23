@@ -27,7 +27,7 @@ from src.gui.migration_wizard import MigrationWizard
 from src.gui.game_config_dialog import GameConfigDialog
 from src.core import app_logic
 from src.core.discord_rpc import DiscordRPC
-from src.core.update_checker import UpdateChecker, should_notify_hotfix
+from src.core.update_checker import UpdateChecker, should_notify_hotfix, is_retryable_update_error
 from src.core.moddb_service import DRMUpdateCheckWorker, detect_architecture
 from src.core.news_service import NewsService, FILTER_NONE
 from src.core.news_workers import NewsIndexWorker
@@ -2374,16 +2374,22 @@ class CianovaLauncherApp(QMainWindow):
         # Reuse a single checker: creating one per check leaked QObjects.
         if getattr(self, "_update_checker", None) is None:
             self._update_checker = UpdateChecker(self)
-        self._update_checker.check(on_result=lambda ok, ver, hf, err: self._on_remote_check(ok, ver, hf, ignored))
+        self._update_checker.check(on_result=lambda ok, ver, hf, err: self._on_remote_check(ok, ver, hf, ignored, err))
 
         self.config_manager.set(c.CONFIG_KEY_UPDATE_LAST_CHECK, now)
 
-    def _on_remote_check(self, available, remote_ver, hotfix, ignored):
+    def _on_remote_check(self, available, remote_ver, hotfix, ignored, error=""):
         """Handle the remote check result. Show the update and/or hotfix dialog.
 
         A hotfix is a re-release of the same version (same version string) that
         must reach users even though their version number already matches.
         """
+        if is_retryable_update_error(error):
+            # The manifest was not evaluated (offline, DNS, timeout, bad JSON):
+            # allow the next 30-minute poll (or next start) to retry.
+            logger.warning(f"Comprobación de actualización fallida: {error}")
+            self.config_manager.set(c.CONFIG_KEY_UPDATE_LAST_CHECK, 0)
+
         if hotfix:
             self._handle_hotfix(hotfix)
 

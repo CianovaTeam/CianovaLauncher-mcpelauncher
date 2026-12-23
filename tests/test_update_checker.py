@@ -10,6 +10,7 @@ import pytest
 from PySide6.QtNetwork import QNetworkReply
 
 from src.core.update_checker import UpdateChecker
+from src.gui.main_window import CianovaLauncherApp
 from src import constants as c
 
 
@@ -162,3 +163,65 @@ def test_update_check_settings_are_sane():
     """El aviso debe ser accionable y llegar el mismo día."""
     assert c.UPDATE_PAGE_URL.startswith("https://")
     assert 0 < c.UPDATE_CHECK_INTERVAL <= 6 * 3600
+
+
+def test_retryable_update_errors_only_cover_failed_fetches():
+    from src.core.update_checker import is_retryable_update_error
+
+    assert is_retryable_update_error("Network error: Timeout") is True
+    assert is_retryable_update_error("Parse error: bad json") is True
+    # Una respuesta válida (aunque sea pre-release) no debe reintentarse cada 30 min.
+    assert is_retryable_update_error("Version 4.0.0 is a pre-release, skipped") is False
+    assert is_retryable_update_error("") is False
+    assert is_retryable_update_error(None) is False
+
+
+class _ConfigManagerRecorder:
+    def __init__(self):
+        self.saved = []
+
+    def set(self, key, value):
+        self.saved.append((key, value))
+
+
+class _UpdateWindowStub:
+    _on_remote_check = CianovaLauncherApp._on_remote_check
+
+    def __init__(self):
+        self.config = {c.CONFIG_KEY_UPDATE_LAST_CHECK: 0}
+        self.config_manager = _ConfigManagerRecorder()
+
+
+def test_network_error_clears_last_check_so_next_poll_retries():
+    win = _UpdateWindowStub()
+    CianovaLauncherApp._on_remote_check(
+        win, False, "", None, "", "Network error: Connection timed out"
+    )
+    assert (c.CONFIG_KEY_UPDATE_LAST_CHECK, 0) in win.config_manager.saved
+
+
+def test_valid_manifest_response_keeps_last_check():
+    win = _UpdateWindowStub()
+    CianovaLauncherApp._on_remote_check(
+        win, False, "4.0.0", None, "", "Version 4.0.0 is a pre-release, skipped"
+    )
+    assert win.config_manager.saved == []
+
+
+def test_check_remote_update_callback_can_clear_timestamp(monkeypatch):
+    from src.gui.main_window import CianovaLauncherApp
+
+    monkeypatch.setattr(c, "VERSION_LAUNCHER", "4.0.0")
+
+    class FakeChecker:
+        def check(self, on_result):
+            self.callback = on_result
+
+    win = _UpdateWindowStub()
+    win._update_checker = FakeChecker()
+    CianovaLauncherApp._check_remote_update(win)
+    assert win.config_manager.saved[0][0] == c.CONFIG_KEY_UPDATE_LAST_CHECK
+    assert win.config_manager.saved[0][1] > 0
+
+    win._update_checker.callback(False, "", None, "Network error: Host not found")
+    assert win.config_manager.saved[-1] == (c.CONFIG_KEY_UPDATE_LAST_CHECK, 0)

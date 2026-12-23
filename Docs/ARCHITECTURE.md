@@ -387,7 +387,7 @@ El workflow de Release recibe inputs `is_hotfix`, `hotfix_reason`, `hotfix_force
 ```json
 "hotfix": { "id": "hf-<sha1[12]>", "title": "...", "body": "...", "force": false }
 ```
-`src/core/update_checker.py` parsea ese campo de forma asíncrona (`QNetworkAccessManager`) y, si existe, muestra el aviso; el flag `force` lo hace bloqueante. `UPDATE_CHECK_URL` y `UPDATE_CHECK_INTERVAL` (86400s) están en `constants.py`.
+`src/core/update_checker.py` parsea ese campo de forma asíncrona (`QNetworkAccessManager`) y, si existe, muestra el aviso; el flag `force` lo hace bloqueante. `UPDATE_CHECK_URL` y `UPDATE_CHECK_INTERVAL` (21600 s / 6 h) están en `constants.py`. Si la consulta falla por red o JSON inválido, se limpia el último timestamp para reintentar en el siguiente poll (30 min) o al volver a abrir la app.
 
 > **Ubicación:** la fuente nueva es `https://cianovateam.github.io/flatpak-app/version.json`
 > (repositorio dedicado `CianovaTeam/flatpak-app`, ADR-0007); durante la transición también se
@@ -454,6 +454,8 @@ flatpak build-bundle → CianovaLauncher.flatpak
 ### AppImage (release.yml)
 - Firmado con GPG
 - Solo x86_64 por ahora
+- Update information embebida (`gh-releases-zsync|CianovaTeam|CianovaLauncher-mcpelauncher|latest|CianovaLauncher-*-x86_64.AppImage.zsync`) y asset `.zsync` publicado junto al AppImage para autoactualización con **GearLever** / **AppImageUpdate**
+- El launcher no se reemplaza a sí mismo: el aviso de versión/hotfix abre la web oficial; en AppImage la actualización del binario la hace la herramienta externa (GearLever/AppImageUpdate) o una descarga manual
 
 ### Portable tar.gz
 ```

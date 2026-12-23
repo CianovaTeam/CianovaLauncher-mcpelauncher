@@ -21,6 +21,16 @@ def should_notify_hotfix(hotfix, ignored_id=""):
     return hotfix_id != ignored_id
 
 
+def is_retryable_update_error(error):
+    """Return True when a check failure should not lock out the next attempt.
+
+    Network/parse failures mean the manifest was not actually evaluated. The
+    caller can clear the last-check timestamp so the next poll retries instead
+    of waiting the full UPDATE_CHECK_INTERVAL (6 h).
+    """
+    return isinstance(error, str) and error.startswith(("Network error:", "Parse error:"))
+
+
 class UpdateChecker(QNetworkAccessManager):
     """Async launcher update checker using GitHub Pages version.json."""
     def __init__(self, parent=None):

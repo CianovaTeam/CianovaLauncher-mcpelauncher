@@ -112,10 +112,11 @@ Cada release pasa primero por el job `validate` (suite completa + comprobación 
 
 - [ ] `Docs/Changelog.md` tiene la sección `## [X.Y.Z]` (el workflow **falla** si no existe o está vacía)
 - [ ] `git tag vX.Y.Z && git push origin vX.Y.Z`
-- [ ] El workflow estampa la versión en el binario, compila `.flatpak`, `.tar.gz` y `.AppImage`
-- [ ] El job `release` crea la release como **draft**; el job `appimage` la **publica** al subir el AppImage (si falla, queda en draft y `publish` no actualiza `version.json`)
+- [ ] El workflow estampa la versión en el binario, compila `.flatpak`, `.tar.gz`, `.AppImage` y `.AppImage.zsync`
+- [ ] El job `release` crea la release como **draft**; el job `appimage` la **publica** al subir el AppImage y su `.zsync` (si falla, queda en draft y `publish` no actualiza `version.json`)
 - [ ] `version.json` (gh-pages + `CianovaTeam/flatpak-app`) se actualiza en el job `publish`, solo si `release` **y** `appimage` terminaron bien
 - [ ] Secret `FLATPAK_APP_TOKEN` válido (push cross-repo al repo dedicado)
+- [ ] El AppImage lleva embebida la update information de GitHub Releases (`gh-releases-zsync`) y el `.zsync` se publica como asset para GearLever/AppImageUpdate
 
 ### Hotfix urgente (misma versión, sin bump)
 

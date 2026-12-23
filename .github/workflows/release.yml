@@ -19,6 +19,7 @@
 # ── Prerequisites ──
 #   - GPG_PRIVATE_KEY secret: the private GPG key for signing the Flatpak repo
 #   - GPG_KEY_ID secret: the key ID (e.g. 3B72E50788CA732336B40855E4220487186BAA61)
+#   - FLATPAK_APP_TOKEN secret: PAT con push a CianovaTeam/flatpak-app (repo_dist y version.json)
 #   - mcpelauncher-bins repo with compiled binaries as GitHub Releases
 #
 # ── How to trigger ──
@@ -480,7 +481,7 @@ jobs:
         run: |
           sudo apt update
           sudo apt install -y \
-            patchelf desktop-file-utils \
+            patchelf desktop-file-utils zsync \
             python3-pip python3-venv \
             libfuse2 \
             libcurl4t64 libssl3t64 \
@@ -689,17 +690,27 @@ jobs:
           if [ -n "$GPG_KEY_ID" ]; then
             SIGN=(--sign-key="$GPG_KEY_ID")
           fi
+          # Update information para AppImageUpdate/GearLever: apunta al último
+          # release de GitHub y al .zsync que appimagetool genera con zsyncmake.
+          UPDATE_INFO="gh-releases-zsync|CianovaTeam|CianovaLauncher-mcpelauncher|latest|CianovaLauncher-*-x86_64.AppImage.zsync"
           /tmp/appimagetool --no-appstream-check "${SIGN[@]}" \
+            --updateinformation "${UPDATE_INFO}" \
             CianovaLauncher.AppDir \
             "CianovaLauncher-${VERSION}-x86_64.AppImage"
+          test -f "CianovaLauncher-${VERSION}-x86_64.AppImage.zsync" || {
+            echo "::error::appimagetool no generó el archivo .zsync (¿falta zsyncmake?)"
+            exit 1
+          }
 
       - name: Upload AppImage to Release
         if: env.DRY_RUN != 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.VERSION }}
-          files: CianovaLauncher-${{ env.VERSION }}-x86_64.AppImage
-          fail_on_unmatched_files: false
+          files: |
+            CianovaLauncher-${{ env.VERSION }}-x86_64.AppImage
+            CianovaLauncher-${{ env.VERSION }}-x86_64.AppImage.zsync
+          fail_on_unmatched_files: true
           overwrite_files: true
 
       # ── Dry-run: subir el AppImage como artefacto ──
@@ -708,7 +719,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dry-run-appimage-${{ env.VERSION }}
-          path: CianovaLauncher-${{ env.VERSION }}-x86_64.AppImage
+          path: |
+            CianovaLauncher-${{ env.VERSION }}-x86_64.AppImage
+            CianovaLauncher-${{ env.VERSION }}-x86_64.AppImage.zsync
           retention-days: 7
 
   # ── Aviso de versión (version.json) ──
