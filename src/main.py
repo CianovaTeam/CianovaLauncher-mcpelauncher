@@ -48,6 +48,7 @@ if __name__ == "__main__":
 
     # Initialize Logger (Flatpak-aware log dir is resolved inside logger)
     logger.init()
+    logger.install_exception_hooks()
     logger.info(f"Launcher started (Path: {launcher_path})")
 
     if test_mode:

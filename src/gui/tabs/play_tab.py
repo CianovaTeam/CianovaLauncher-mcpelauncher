@@ -2647,6 +2647,9 @@ class PlayTab(QWidget):
 
     def set(self, value):
         """Set the currently selected version string."""
+        previous = getattr(self, "_selected_version", None)
+        if value != previous:
+            logger.info("Selected version: %s", value)
         self._selected_version = value
 
     def update_profile_indicator(self):

@@ -68,7 +68,10 @@ def check_google_session(app):
     try:
         bin_path = app.config[c.CONFIG_KEY_BINARY_PATHS].get(c.CONFIG_KEY_GPLAYVER, "gplayver")
         cmd = [bin_path, "-nv", "-a", "com.mojang.minecraftpe", "--accept-tos"]
+        logger.log_helper_command("gplayver", cmd)
         res = subprocess.run(cmd, capture_output=True, timeout=3)
+        stderr = res.stderr.decode("utf-8", errors="replace") if res.stderr else ""
+        logger.log_helper_result("gplayver", res.returncode, stderr)
         return res.returncode == 0
     except Exception as e:
         logger.debug(f"gplayver session verification failed: {e}")
@@ -203,10 +206,10 @@ def _exchange_access_token(email, access_token):
             parsed[k.strip()] = v.strip()
 
     if "Error" in parsed:
-        logger.error(f"OAuth exchange error: {parsed.get('Error')} (full: {parsed})")
+        logger.error("OAuth exchange error: %s (keys=%s)", parsed.get("Error"), sorted(parsed))
         return None
     if "Token" not in parsed:
-        logger.error(f"OAuth exchange: no Token in response: {parsed}")
+        logger.error("OAuth exchange: no Token in response (keys=%s)", sorted(parsed))
         return None
     return parsed
 
@@ -297,6 +300,7 @@ def launch_google_login(app, on_finished=None):
     # Run inside the sandbox — playdl-signin-ui-qt has X11/Wayland access
     # via finish-args and lives at /app/bin/ inside the Flatpak.
     proc.setProgram(bin_path)
+    logger.log_helper_command("signin-ui", [bin_path])
 
     if app.running_in_flatpak:
         # Clear LD_LIBRARY_PATH so the linker does NOT see the PyInstaller
@@ -340,14 +344,13 @@ def launch_google_login(app, on_finished=None):
         logger.debug("signin-ui finished code=%s stdout_len=%d stderr_len=%d fields=%s",
             code, len(text), len(err_text),
             {k: (len(v) if v else 0) for k, v in fields.items()})
-        if err_text.strip():
-            logger.debug("signin-ui stderr:\n%s", err_text.strip())
+        logger.log_helper_result("signin-ui", code, err_text)
 
         access_token = fields.get("user_token", "").strip()
         email = fields.get("user_email", "").strip()
         wrote = False
         if access_token:
-            logger.debug("exchanging access_token (len=%d) email=%s", len(access_token), email)
+            logger.debug("exchanging access_token (len=%d) email_present=%s", len(access_token), bool(email))
             exchanged = _exchange_access_token(email, access_token)
             logger.debug("exchange result: %s", "OK" if exchanged else "FAIL")
             if exchanged:
@@ -358,6 +361,8 @@ def launch_google_login(app, on_finished=None):
                 }
                 wrote = _write_playdl_conf(workdir, master_fields)
                 logger.debug("playdl.conf written=%s path=%s", wrote, os.path.join(workdir, "playdl.conf"))
+                if wrote:
+                    logger.info("Google login completed: session saved")
             else:
                 try:
                     messagebox.showerror(app, c.t("UI_ERROR_TITLE"), c.t("UI_GOOGLE_TOKEN_EXCHANGE_FAILED"))
@@ -555,7 +560,7 @@ def download_and_install_google(app, vcode, vname, arch, target_root, is_target_
             cmd += ["-o", temp_apk]
 
             logger.debug("gplaydl cwd=%s", signin_cwd)
-            logger.debug("gplaydl cmd=%s", " ".join(cmd))
+            logger.log_helper_command("gplaydl", cmd)
 
             process = subprocess.Popen(cmd, stdin=subprocess.DEVNULL,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -623,8 +628,15 @@ def download_and_install_google(app, vcode, vname, arch, target_root, is_target_
 
             process.wait()
             t_err.join(timeout=2)
+            stderr_text = "".join(stderr_tail)
+            stdout_text = "".join(stdout_tail)
+            logger.log_helper_result(
+                "gplaydl", process.returncode, stderr_text,
+                stdout_text if process.returncode != 0 else "",
+            )
 
             if getattr(app, "_install_cancelled", False):
+                logger.info("Google Play download cancelled by user")
                 if os.path.exists(temp_apk):
                     try: os.remove(temp_apk)
                     except OSError: pass
@@ -679,8 +691,12 @@ def download_and_install_google(app, vcode, vname, arch, target_root, is_target_
                     bundled_lib + os.pathsep + extract_env.get("LD_LIBRARY_PATH", "")
                 )
 
+            logger.log_helper_command("mcpelauncher-extract", extract_cmd)
             extract_proc = subprocess.run(extract_cmd, capture_output=True, text=True,
                                           env=extract_env)
+            logger.log_helper_result(
+                "mcpelauncher-extract", extract_proc.returncode, extract_proc.stderr,
+            )
 
             # Fallback extraction: ensure libmaesdk.so and all native libs are unpacked
             from src.utils.safe_archive import extract_all_apk_native_libs
@@ -710,6 +726,7 @@ def download_and_install_google(app, vcode, vname, arch, target_root, is_target_
             if extract_proc.returncode == 0:
                 from .version_ops import _write_install_source
                 _write_install_source(target_dir, "google_play")
+                logger.info("Installed version from Google Play: %s (%s)", final_vname, target_dir)
                 if target_root == app.active_path:
                     from src.core.install_ops import refresh_version_list
                     QTimer.singleShot(0, app, lambda: refresh_version_list(app))
@@ -720,6 +737,7 @@ def download_and_install_google(app, vcode, vname, arch, target_root, is_target_
         except Exception as e:
             import traceback as _tb
             tb_text = _tb.format_exc()
+            logger.error("Google install flow failed: %s", e)
             logger.debug("run_flow EXCEPTION:\n%s", tb_text)
             if os.path.exists(temp_apk):
                 try:

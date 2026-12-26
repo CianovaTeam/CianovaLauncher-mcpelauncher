@@ -2229,14 +2229,47 @@ class CianovaLauncherApp(QMainWindow):
         if hasattr(self, "game_status_label") and self.game_status_label:
             self.game_status_label.hide()
 
+    def _log_game_exit(self, pid, returncode, duration):
+        """Record how and when the game process ended."""
+        import signal
+        dur = f"{duration:.1f}s" if duration is not None else "unknown"
+        if returncode < 0:
+            sig_num = -returncode
+            try:
+                sig_name = signal.Signals(sig_num).name
+            except ValueError:
+                sig_name = str(sig_num)
+            logger.warning(
+                "Minecraft process exited (PID: %s, signal: %s/%s, duration: %s)",
+                pid, sig_num, sig_name, dur,
+            )
+        elif returncode == 0:
+            logger.info(
+                "Minecraft process exited (PID: %s, code: 0, duration: %s)", pid, dur,
+            )
+        else:
+            logger.warning(
+                "Minecraft process exited (PID: %s, code: %s, duration: %s)",
+                pid, returncode, dur,
+            )
+
     def _check_game_process(self):
         if self._game_process is None:
             self._game_monitor.stop()
             return
         rc = self._game_process.poll()
         if rc is not None:
+            proc = self._game_process
+            pid = getattr(proc, "pid", None) or getattr(self, "_game_pid", None)
+            started = getattr(self, "_game_started_at", None)
+            duration = (time.monotonic() - started) if started is not None else None
             self._game_process = None
+            self._game_started_at = None
             self._game_monitor.stop()
+            if hasattr(self, "_log_game_exit"):
+                self._log_game_exit(pid, rc, duration)
+            else:
+                CianovaLauncherApp._log_game_exit(self, pid, rc, duration)
             if hasattr(self, '_tray_icon') and self._tray_icon and self.isHidden():
                 self._tray_icon.hide()
                 self.show()
@@ -2430,6 +2463,8 @@ class CianovaLauncherApp(QMainWindow):
             logger.warning(f"No se pudo iniciar la actualización automática: {exc}")
             self._open_update_page()
             return
+
+        logger.info(f"Iniciando actualización automática a v{version} ({kind}): {url}")
 
         dialog = ProgressDialog(
             self,
@@ -2625,6 +2660,7 @@ class CianovaLauncherApp(QMainWindow):
         title = hotfix.get("title") or c.t("UI_HOTFIX_TITLE")
         body = hotfix.get("body") or ""
         force = bool(hotfix.get("force", False))
+        logger.info("Hotfix recibido: id=%s force=%s title=%s", hf_id, force, title)
         msg = c.t("UI_HOTFIX_MSG", body=body) if body else c.t("UI_HOTFIX_MSG")
 
         # A forced hotfix only offers "Actualizar": it cannot be dismissed as

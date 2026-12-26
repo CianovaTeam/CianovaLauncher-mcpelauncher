@@ -375,6 +375,10 @@ def toggle_addon(app, addon_info):
         else: os.remove(target_path)
 
     shutil.move(current_path, target_path)
+    logger.info(
+        "Addon %s: %s (%s)",
+        "disabled" if addon_info.get("enabled") else "enabled", item_name, folder_name,
+    )
     return target_path
 
 def delete_addon(path):
@@ -383,6 +387,7 @@ def delete_addon(path):
             shutil.rmtree(path)
         else:
             os.remove(path)
+        logger.info("Deleted addon: %s", os.path.basename(path))
         return True
     return False
 
@@ -653,11 +658,16 @@ def toggle_mod(app, mod_info):
         new_name = base_name
     new_path = os.path.join(mods_dir, new_name)
     os.rename(current_path, new_path)
+    logger.info(
+        "Mod %s: %s",
+        "disabled" if mod_info.get("enabled") else "enabled", base_name,
+    )
     return new_path
 
 def delete_mod(path):
     if os.path.exists(path):
         os.remove(path)
+        logger.info("Deleted mod: %s", os.path.basename(path))
         return True
     return False
 
@@ -695,4 +705,9 @@ def install_mod_file(active_path, file_path):
         results.append(("SUCCESS", dst))
     else:
         results.append(("ERROR", f"Unsupported format: {ext}"))
+    ok = sum(1 for status, _ in results if status == "SUCCESS")
+    logger.info(
+        "Mod install processed: %s -> %d ok / %d total",
+        os.path.basename(file_path), ok, len(results),
+    )
     return results

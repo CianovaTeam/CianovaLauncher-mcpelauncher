@@ -89,6 +89,7 @@ def create_profile_pyside(app, name):
                 profiles.append(name)
                 app.config_manager.set(c.CONFIG_KEY_PROFILES, profiles)
                 os.makedirs(os.path.join(app.active_path, c.PROFILES_DIR, name, "games"), exist_ok=True)
+                logger.info("Created profile: %s", name)
                 from src.core.install_ops import switch_profile
                 switch_profile(app, name)
             return name
@@ -108,6 +109,7 @@ def delete_profile(app, name):
                 path = os.path.join(app.active_path, c.PROFILES_DIR, name)
                 if os.path.exists(path):
                     shutil.rmtree(path)
+                logger.info("Deleted profile: %s", name)
                 return True
         except Exception as e:
             messagebox.showerror(app, c.t("UI_ERROR_TITLE"), str(e))
@@ -130,6 +132,7 @@ def rename_profile(app, old, new):
         if app.config.get(c.CONFIG_KEY_CURRENT_PROFILE) == old:
             app.config_manager.set(c.CONFIG_KEY_CURRENT_PROFILE, new)
             apply_profile_symlink(app, new)
+        logger.info("Renamed profile: %s -> %s", old, new)
         return True
     except Exception as e:
         messagebox.showerror(app, c.t("UI_ERROR_TITLE"), str(e))

@@ -199,7 +199,12 @@ def process_apk(app, apk_path, ver_name, target_root=None, is_target_flatpak=Non
             else:
                 cmd = ["mcpelauncher-extract", apk_path, target_dir]
 
+            logger.info("Installing APK version: %s", ver_name)
+            logger.log_helper_command("mcpelauncher-extract", cmd)
             process = subprocess.run(cmd, capture_output=True, text=True)
+            logger.log_helper_result(
+                "mcpelauncher-extract", process.returncode, process.stderr, process.stdout,
+            )
 
             # Fallback extraction: ensure libmaesdk.so and all native libs are unpacked
             from src.utils.safe_archive import extract_all_apk_native_libs
@@ -209,14 +214,17 @@ def process_apk(app, apk_path, ver_name, target_root=None, is_target_flatpak=Non
                 progress_dialog.accept()
                 if process.returncode == 0 or os.path.isdir(os.path.join(target_dir, "lib")):
                     _write_install_source(target_dir, "apk")
+                    logger.info("Installed APK version: %s (%s)", ver_name, target_dir)
                     messagebox.showinfo(app, c.t("UI_SUCCESS_TITLE"), c.t("UI_EXTRACTION_SUCCESS_MSG", ver_name=ver_name))
                     if current_root == app.active_path:
                         from src.core.install_ops import refresh_version_list
                         refresh_version_list(app)
                 else:
+                    logger.warning("APK extraction failed for %s (code=%s)", ver_name, process.returncode)
                     messagebox.showerror(app, c.t("UI_ERROR_TITLE"), c.t("UI_EXTRACTION_ERROR_MSG", err_msg=process.stderr))
             QTimer.singleShot(0, app, finish)
         except Exception as e:
+            logger.error("APK extraction error for %s: %s", ver_name, e, exc_info=True)
             QTimer.singleShot(0, app, lambda e=e: [progress_dialog.accept(), messagebox.showerror(app, c.t("UI_ERROR_TITLE"), str(e))])
 
     threading.Thread(target=run_extraction).start()
@@ -239,6 +247,7 @@ def delete_version_dialog(app):
             backup_dir = os.path.join(app.home, c.BACKUP_DIR)
             os.makedirs(backup_dir, exist_ok=True)
             shutil.move(os.path.join(app.active_path, c.VERSIONS_DIR, version), backup_dir)
+            logger.info("Version moved to backup: %s", version)
             from src.core.install_ops import refresh_version_list
             refresh_version_list(app)
             messagebox.showinfo(app, c.t("UI_SUCCESS_TITLE"), c.t("UI_VERSION_MOVED_MSG"))
@@ -250,6 +259,7 @@ def delete_version_dialog(app):
         if messagebox.askyesno(dialog, c.t("UI_CONFIRM_DELETE_TITLE"), c.t("UI_CONFIRM_PERMANENT_DELETE", version=version)):
             try:
                 shutil.rmtree(os.path.join(app.active_path, c.VERSIONS_DIR, version))
+                logger.info("Version deleted: %s", version)
                 from src.core.install_ops import refresh_version_list
                 refresh_version_list(app)
                 messagebox.showinfo(app, c.t("UI_SUCCESS_TITLE"), c.t("UI_VERSION_DELETED_MSG"))
@@ -290,10 +300,12 @@ def rename_version(app, old_name, new_name):
             app.config[c.CONFIG_KEY_LAST_VERSION] = new_name
             app.config_manager.save_config()
 
+        logger.info("Version renamed: %s -> %s", old_name, new_name)
         from src.core.install_ops import refresh_version_list
         refresh_version_list(app)
         return True
     except Exception as e:
+        logger.error("Failed to rename version %s -> %s: %s", old_name, new_name, e)
         messagebox.showerror(app, c.t("UI_ERROR_TITLE"), str(e))
         return False
 

@@ -119,6 +119,7 @@ def download_to_path(url, dest_path, progress=None, timeout=30):
                         progress(received, total)
             if progress:
                 progress(received, total or received)
+            logger.info("Update downloaded: %s (%d bytes)", url, received)
             return received
     except urllib.error.HTTPError as exc:
         raise UpdateError(f"HTTP {exc.code}: {exc.reason}") from exc
@@ -325,18 +326,20 @@ def apply_update_plan(plan, wait_pid=None):
     if plan.kind == "portable":
         script_path = _write_swap_script()
         log_path = os.path.join(tempfile.gettempdir(), "cianovalauncher-update.log")
+        cmd = [
+            "/bin/sh",
+            script_path,
+            str(os.getpid() if wait_pid is None else wait_pid),
+            plan.target_dir,
+            plan.staged_dir,
+            plan.backup_dir,
+            plan.staging_dir,
+        ]
+        logger.log_helper_command("update-swap", cmd)
         try:
             with open(log_path, "ab") as log_file:
-                subprocess.Popen(
-                    [
-                        "/bin/sh",
-                        script_path,
-                        str(os.getpid() if wait_pid is None else wait_pid),
-                        plan.target_dir,
-                        plan.staged_dir,
-                        plan.backup_dir,
-                        plan.staging_dir,
-                    ],
+                proc = subprocess.Popen(
+                    cmd,
                     stdin=subprocess.DEVNULL,
                     stdout=log_file,
                     stderr=subprocess.STDOUT,
@@ -344,6 +347,10 @@ def apply_update_plan(plan, wait_pid=None):
                     cwd="/",
                     close_fds=True,
                 )
+            logger.info(
+                "Portable update helper started (PID: %s, log: %s)",
+                getattr(proc, "pid", None), log_path,
+            )
         except OSError:
             try:
                 os.unlink(script_path)
@@ -363,7 +370,7 @@ def apply_update_plan(plan, wait_pid=None):
         env = os.environ.copy()
         for key in ("APPIMAGE", "APPDIR", "OWD", "ARGV0"):
             env.pop(key, None)
-        subprocess.Popen(
+        proc = subprocess.Popen(
             [plan.appimage_path],
             cwd=os.path.expanduser("~"),
             env=env,
@@ -372,6 +379,10 @@ def apply_update_plan(plan, wait_pid=None):
             stderr=subprocess.DEVNULL,
             start_new_session=True,
             close_fds=True,
+        )
+        logger.info(
+            "Relaunching updated AppImage (PID: %s): %s",
+            getattr(proc, "pid", None), plan.appimage_path,
         )
         return
 
@@ -405,4 +416,5 @@ class LauncherUpdateWorker(QThread):
             logger.warning(f"Actualización automática fallida: {exc}")
             self.failed.emit(str(exc))
             return
+        logger.info("Actualización v%s preparada para aplicar (%s)", self.version, self.kind)
         self.prepared.emit(plan)

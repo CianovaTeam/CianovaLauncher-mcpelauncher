@@ -46,6 +46,7 @@ class UpdateChecker(QNetworkAccessManager):
         """
         self._check_callback = on_result
         url = QUrl(custom_url or c.UPDATE_CHECK_URL)
+        logger.info("Checking updates: %s", url.toString())
         req = QNetworkRequest(url)
         req.setTransferTimeout(10000)
         reply = self.get(req)
@@ -67,17 +68,24 @@ class UpdateChecker(QNetworkAccessManager):
             hotfix = info.get("hotfix")
 
             if not remote_ver:
+                logger.warning("Update check: response missing latest_version")
                 self._call_callback(False, "", hotfix, "Response missing 'latest_version' field")
                 return
 
             if is_prerelease:
+                logger.info("Update check result: remote=%s prerelease=true (skipped)", remote_ver)
                 self._call_callback(False, remote_ver, hotfix, f"Version {remote_ver} is a pre-release, skipped")
                 return
 
             remote_tuple = version_tuple(remote_ver)
             local_tuple = version_tuple(c.VERSION_LAUNCHER)
+            available = remote_tuple > local_tuple
+            logger.info(
+                "Update check result: remote=%s local=%s available=%s hotfix=%s",
+                remote_ver, c.VERSION_LAUNCHER, available, bool(hotfix),
+            )
 
-            if remote_tuple > local_tuple:
+            if available:
                 self._call_callback(True, remote_ver, hotfix, "")
             else:
                 self._call_callback(False, remote_ver, hotfix, "")

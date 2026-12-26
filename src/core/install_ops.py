@@ -271,6 +271,7 @@ def switch_profile(app, name):
     if app.active_path:
         _aps(app, name)
         app.config_manager.set(c.CONFIG_KEY_CURRENT_PROFILE, name)
+        logger.info("Switched profile: %s", name)
         detect_installation(app)
 
 

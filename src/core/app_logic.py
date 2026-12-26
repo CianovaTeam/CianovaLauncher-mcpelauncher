@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QLabel
 from src.gui import custom_dialogs as messagebox
 from src import constants as c
 from src.utils.image_manager import ImageManager
-from src.utils.logger import logger
+from src.utils.logger import logger, redact
 from src.utils.process_utils import (
     is_running_in_flatpak,
     get_flatpak_app_id,
@@ -872,6 +872,7 @@ def launch_game(app):
         env.setdefault("QML_IMPORT_PATH", "/app/lib/qml:/usr/lib/qml")
         env.setdefault("QML2_IMPORT_PATH", "/app/lib/qml:/usr/lib/qml")
     extra_env = {}
+    custom_env_keys = set()
     if app.config.get(c.CONFIG_KEY_CUSTOM_ENV_ENABLED, False):
         custom_vars = app.config.get(c.CONFIG_KEY_CUSTOM_ENV_VARS, "")
         try:
@@ -880,6 +881,7 @@ def launch_game(app):
                 if "=" in part:
                     k, v = part.split("=", 1)
                     extra_env[k] = v
+                    custom_env_keys.add(k)
                 else:
                     cmd.append(part)
         except Exception as e:
@@ -929,8 +931,13 @@ def launch_game(app):
         app.config_manager.save_config()
 
         logger.info(f"Launching version: {version}")
-        logger.info(f"Command: {' '.join(cmd)}")
-        logger.debug(f"Environment variables added: {extra_env}")
+        logger.info(f"Command: {redact(' '.join(cmd))}")
+        # Values of custom variables may hold tokens/secrets: mask them.
+        safe_extra_env = {
+            k: ("<redacted>" if k in custom_env_keys else redact(v))
+            for k, v in extra_env.items()
+        }
+        logger.debug("Environment variables added: %s", safe_extra_env)
 
         if hasattr(app, '_discord_rpc') and app._discord_rpc:
             app._discord_rpc.set_playing(version, time.time())
@@ -941,8 +948,8 @@ def launch_game(app):
         if game_fh:
             ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             game_fh.write(f"\n{'='*20} MCPELAUNCHER LOG ({ts}) {'='*20}\n")
-            game_fh.write(f"Command: {' '.join(cmd)}\n")
-            for k, v in extra_env.items():
+            game_fh.write(f"Command: {redact(' '.join(cmd))}\n")
+            for k, v in safe_extra_env.items():
                 game_fh.write(f"  {k}={v}\n")
             game_fh.write("-" * 50 + "\n")
             game_fh.flush()
@@ -951,6 +958,9 @@ def launch_game(app):
                 cmd, env=env, cwd=app.active_path,
                 stdout=game_fh, stderr=subprocess.STDOUT
             )
+            app._game_started_at = time.monotonic()
+            app._game_pid = app._game_process.pid
+            logger.info("Minecraft process started (PID: %s)", app._game_process.pid)
             logger.start_game_log_limiter(app._game_process)
         except (OSError, PermissionError) as e:
             if game_fh:
