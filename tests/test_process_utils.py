@@ -7,6 +7,13 @@ from src.utils import process_utils as pu
 from src import constants as c
 
 
+@pytest.fixture(autouse=True)
+def _fresh_glxinfo_cache():
+    pu.reset_glxinfo_cache()
+    yield
+    pu.reset_glxinfo_cache()
+
+
 class TestFlatpakDetection:
     def test_is_running_in_flatpak_false(self, monkeypatch):
         monkeypatch.setattr(pu.os.path, "exists", lambda p: False)
@@ -59,8 +66,9 @@ class TestHostCommand:
 class TestQueryGlxinfo:
     def test_returns_local_output(self, monkeypatch):
         monkeypatch.setattr(pu.subprocess, "check_output",
-                            lambda *a, **k: "OpenGL ES 3.2\n")
-        assert pu.query_glxinfo("OpenGL ES profile version") == "OpenGL ES 3.2"
+                            lambda *a, **k: "OpenGL ES profile version: OpenGL ES 3.2 Mesa\n")
+        assert pu.query_glxinfo("OpenGL ES profile version") == \
+            "OpenGL ES profile version: OpenGL ES 3.2 Mesa"
 
     def test_returns_unknown_when_not_in_flatpak(self, monkeypatch):
         def boom(*a, **k):
@@ -75,11 +83,74 @@ class TestQueryGlxinfo:
             calls.append(cmd)
             if len(calls) == 1:
                 raise subprocess.SubprocessError()
-            return "OpenGL ES 3.1\n"
+            return "OpenGL ES profile version: OpenGL ES 3.1 Mesa\n"
 
         monkeypatch.setattr(pu.subprocess, "check_output", fake_check_output)
         monkeypatch.setattr(pu, "host_prefix",
                             lambda: ["flatpak-spawn", "--host"])
-        result = pu.query_glxinfo("x", running_in_flatpak=True)
-        assert result == "OpenGL ES 3.1"
+        result = pu.query_glxinfo("OpenGL ES profile version", running_in_flatpak=True)
+        assert result == "OpenGL ES profile version: OpenGL ES 3.1 Mesa"
         assert calls[1][:2] == ["flatpak-spawn", "--host"]
+
+
+class TestQueryGlxinfoMap:
+    def test_multiple_fields_single_run(self, monkeypatch):
+        calls = []
+
+        def fake_check_output(cmd, *a, **k):
+            calls.append(cmd)
+            return ("OpenGL version string: 4.6 (Core Profile) Mesa 24.0\n"
+                    "OpenGL ES profile version: OpenGL ES 3.2 Mesa 24.0\n"
+                    "some other line\n")
+
+        monkeypatch.setattr(pu.subprocess, "check_output", fake_check_output)
+        result = pu.query_glxinfo_map(
+            ("OpenGL version string", "OpenGL ES profile version"),
+        )
+        assert len(calls) == 1
+        assert result["OpenGL version string"].startswith("OpenGL version string")
+        assert result["OpenGL ES profile version"].startswith("OpenGL ES profile version")
+
+    def test_second_call_uses_session_cache(self, monkeypatch):
+        calls = []
+
+        def fake_check_output(cmd, *a, **k):
+            calls.append(cmd)
+            return "OpenGL ES profile version: OpenGL ES 3.2 Mesa\n"
+
+        monkeypatch.setattr(pu.subprocess, "check_output", fake_check_output)
+        first = pu.query_glxinfo("OpenGL ES profile version")
+        second = pu.query_glxinfo("OpenGL ES profile version")
+        assert first == second == "OpenGL ES profile version: OpenGL ES 3.2 Mesa"
+        assert len(calls) == 1
+
+    def test_map_fields_share_one_run(self, monkeypatch):
+        calls = []
+
+        def fake_check_output(cmd, *a, **k):
+            calls.append(cmd)
+            return "OpenGL version string: 4.6\nOpenGL ES profile version: OpenGL ES 3.2\n"
+
+        monkeypatch.setattr(pu.subprocess, "check_output", fake_check_output)
+        gpu = pu.query_glxinfo_map(("OpenGL version string", "OpenGL ES profile version"))
+        single = pu.query_glxinfo("OpenGL version string")
+        assert len(calls) == 1
+        assert gpu["OpenGL version string"] == single
+
+    def test_missing_field_maps_to_unknown(self, monkeypatch):
+        monkeypatch.setattr(pu.subprocess, "check_output",
+                            lambda *a, **k: "unrelated output\n")
+        result = pu.query_glxinfo_map(("no-such-field",))
+        assert result["no-such-field"] == "Unknown"
+
+    def test_failed_run_not_cached(self, monkeypatch):
+        calls = []
+
+        def fake_check_output(cmd, *a, **k):
+            calls.append(cmd)
+            raise subprocess.SubprocessError()
+
+        monkeypatch.setattr(pu.subprocess, "check_output", fake_check_output)
+        assert pu.query_glxinfo("x") == "Unknown"
+        assert pu.query_glxinfo("x") == "Unknown"
+        assert len(calls) == 2

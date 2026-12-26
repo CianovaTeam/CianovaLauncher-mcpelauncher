@@ -468,10 +468,17 @@ class Logger:
         info["motherboard"] = f"{board_vendor} {board_name}"
 
         try:
-            from src.utils.process_utils import query_glxinfo
+            from src.utils.process_utils import query_glxinfo_map
             in_flatpak = is_running_in_flatpak()
-            info["gpu_opengl"] = query_glxinfo("OpenGL version string", running_in_flatpak=in_flatpak)
-            info["gpu_opengl_es"] = query_glxinfo("OpenGL ES profile version", running_in_flatpak=in_flatpak)
+            # One glxinfo run for both fields: it creates a GL context and
+            # can take hundreds of ms, so never launch it twice at startup.
+            gpu_info = query_glxinfo_map(
+                ("OpenGL version string", "OpenGL ES profile version"),
+                running_in_flatpak=in_flatpak,
+                timeout=3, host_timeout=5,
+            )
+            info["gpu_opengl"] = gpu_info["OpenGL version string"]
+            info["gpu_opengl_es"] = gpu_info["OpenGL ES profile version"]
         except Exception:
             info["gpu_opengl"] = "Unknown"
             info["gpu_opengl_es"] = "Unknown"

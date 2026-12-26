@@ -8,6 +8,7 @@ import re
 from src import constants as c
 from src.utils.logger import logger
 from src.utils.safe_archive import safe_extractall
+from src.core.drm_mod import invalidate as invalidate_drm_scan
 
 
 def _mods_config_path(active_path):
@@ -658,6 +659,7 @@ def toggle_mod(app, mod_info):
         new_name = base_name
     new_path = os.path.join(mods_dir, new_name)
     os.rename(current_path, new_path)
+    invalidate_drm_scan()
     logger.info(
         "Mod %s: %s",
         "disabled" if mod_info.get("enabled") else "enabled", base_name,
@@ -667,6 +669,7 @@ def toggle_mod(app, mod_info):
 def delete_mod(path):
     if os.path.exists(path):
         os.remove(path)
+        invalidate_drm_scan()
         logger.info("Deleted mod: %s", os.path.basename(path))
         return True
     return False
@@ -706,6 +709,8 @@ def install_mod_file(active_path, file_path):
     else:
         results.append(("ERROR", f"Unsupported format: {ext}"))
     ok = sum(1 for status, _ in results if status == "SUCCESS")
+    if ok:
+        invalidate_drm_scan()
     logger.info(
         "Mod install processed: %s -> %d ok / %d total",
         os.path.basename(file_path), ok, len(results),

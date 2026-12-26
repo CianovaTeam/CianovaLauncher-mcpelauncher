@@ -146,28 +146,73 @@ def open_folder(path):
     return open_path(p)
 
 
-def query_glxinfo(field, running_in_flatpak=False, timeout=None, host_timeout=None):
-    """Return the ``glxinfo`` line matching ``field``, or ``"Unknown"``.
+_glxinfo_cache = {"env": None, "output": None}
 
-    Runs ``glxinfo | grep '<field>'`` locally and, when that fails inside a
-    Flatpak sandbox, retries the query on the host through ``flatpak-spawn``.
+
+def reset_glxinfo_cache():
+    """Drop the cached ``glxinfo`` output (used by tests)."""
+    _glxinfo_cache["env"] = None
+    _glxinfo_cache["output"] = None
+
+
+def _run_glxinfo(running_in_flatpak=False, timeout=None, host_timeout=None):
+    """Run ``glxinfo`` once per environment and cache its output for reuse.
+
+    Creating a GL context is expensive, so several fields (OpenGL, GLES...)
+    must come from a single run instead of one subprocess per line.
     """
-    grep_cmd = f"glxinfo | grep '{field}'"
+    env_key = "flatpak" if running_in_flatpak else "local"
+    if _glxinfo_cache["env"] == env_key and _glxinfo_cache["output"] is not None:
+        return _glxinfo_cache["output"]
     try:
         return subprocess.check_output(
-            ["sh", "-c", grep_cmd], text=True,
+            ["sh", "-c", "glxinfo"], text=True,
             stderr=subprocess.DEVNULL, timeout=timeout,
-        ).strip()
+        )
     except Exception:
         if running_in_flatpak:
             prefix = host_prefix()
             if prefix:
                 try:
                     return subprocess.check_output(
-                        prefix + ["sh", "-c", grep_cmd], text=True,
+                        prefix + ["sh", "-c", "glxinfo"], text=True,
                         stderr=subprocess.DEVNULL, timeout=host_timeout,
-                    ).strip()
+                    )
                 except Exception as e:
                     from src.utils.logger import logger
                     logger.debug(f"glxinfo via flatpak-spawn failed: {e}")
-    return "Unknown"
+    return None
+
+
+def query_glxinfo_map(fields, running_in_flatpak=False, timeout=None, host_timeout=None):
+    """Return ``{field: matching line}`` from a single cached ``glxinfo`` run.
+
+    Missing fields map to ``"Unknown"``.
+    """
+    output = _run_glxinfo(running_in_flatpak, timeout=timeout, host_timeout=host_timeout)
+    if output is not None:
+        _glxinfo_cache["env"] = "flatpak" if running_in_flatpak else "local"
+        _glxinfo_cache["output"] = output
+    result = {field: "Unknown" for field in fields}
+    if not output:
+        return result
+    for field in fields:
+        for line in output.splitlines():
+            if field in line:
+                result[field] = line.strip()
+                break
+    return result
+
+
+def query_glxinfo(field, running_in_flatpak=False, timeout=None, host_timeout=None):
+    """Return the ``glxinfo`` line matching ``field``, or ``"Unknown"``.
+
+    Runs ``glxinfo`` once (cached for the session) and, when it fails inside
+    a Flatpak sandbox, retries on the host through ``flatpak-spawn``.
+    """
+    return query_glxinfo_map(
+        (field,),
+        running_in_flatpak=running_in_flatpak,
+        timeout=timeout,
+        host_timeout=host_timeout,
+    )[field]

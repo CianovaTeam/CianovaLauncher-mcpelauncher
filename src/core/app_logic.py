@@ -20,6 +20,10 @@ from src.utils.process_utils import (
     host_prefix,
     open_path,
 )
+from .drm_mod import (
+    invalidate as invalidate_drm_scan,
+    scan as _scan_drm_mod,
+)
 
 from .moddb_service import (
     ModInstallWorker, DRMInstallWorker, ModDBFetchWorker,
@@ -169,35 +173,18 @@ def check_migration_needed(app):
 
 def check_drm_mod_installed(app):
     """Check if the DRM mod .so exists in the mods directory (nested structure)."""
-    return _find_drm_mod_dir(app) is not None
+    return _scan_drm_mod(app)["active_dir"] is not None
 
 
 def get_drm_mod_status(app):
     """Return the status of the DRM mod.
-    
+
     Returns:
         "installed" — libmcpelauncher-updates.so found
         "disabled"  — only libmcpelauncher-updates.so.disabled found
         "missing"   — nothing found
     """
-    if not app.active_path:
-        return "missing"
-    mods_base = os.path.join(app.active_path, c.MODS_DIR, "mcpelauncher-updates")
-    if not os.path.isdir(mods_base):
-        return "missing"
-    found_active = False
-    found_disabled = False
-    for root, dirs, files in os.walk(mods_base):
-        for f in files:
-            if f == "libmcpelauncher-updates.so":
-                found_active = True
-            elif f == "libmcpelauncher-updates.so.disabled":
-                found_disabled = True
-    if found_active:
-        return "installed"
-    if found_disabled:
-        return "disabled"
-    return "missing"
+    return _scan_drm_mod(app)["status"]
 
 
 def get_installed_drm_version(app):
@@ -206,19 +193,7 @@ def get_installed_drm_version(app):
     The mod lives at ``mods/mcpelauncher-updates/<tag>/<arch>/``. Accepts the
     active or disabled ``.so`` so a disabled mod still reports its version.
     """
-    if not app.active_path:
-        return None
-    mods_base = os.path.join(app.active_path, c.MODS_DIR, "mcpelauncher-updates")
-    if not os.path.isdir(mods_base):
-        return None
-    for root, dirs, files in os.walk(mods_base):
-        if ("libmcpelauncher-updates.so" in files or
-                "libmcpelauncher-updates.so.disabled" in files):
-            rel = os.path.relpath(root, mods_base)
-            parts = rel.split(os.sep)
-            if parts and parts[0] not in (".", ""):
-                return parts[0]
-    return None
+    return _scan_drm_mod(app)["version"]
 
 
 def is_newer_drm_version(latest_tag, installed_tag):
@@ -234,15 +209,7 @@ def _find_drm_mod_dir(app):
     Returns the full path to the directory (e.g. .../mods/mcpelauncher-updates/1.26.32.2/x86_64/)
     or None if the mod is not installed.
     """
-    if not app.active_path:
-        return None
-    mods_base = os.path.join(app.active_path, c.MODS_DIR, "mcpelauncher-updates")
-    if not os.path.isdir(mods_base):
-        return None
-    for root, dirs, files in os.walk(mods_base):
-        if "libmcpelauncher-updates.so" in files:
-            return root
-    return None
+    return _scan_drm_mod(app)["active_dir"]
 
 
 def _get_enabled_mod_dirs(app):
@@ -323,6 +290,7 @@ def _dialog_close(dialog):
 
 def _on_drm_success(app, drm_dir):
     """Handle successful DRM mod installation."""
+    invalidate_drm_scan()
     messagebox.showinfo(app, c.t("UI_SUCCESS_TITLE"),
                        f"Mod DRM instalado correctamente")
     logger.info(f"Mod DRM instalado en {drm_dir}")
@@ -384,10 +352,7 @@ def install_drm_mod(app, on_done=None, is_update=False):
         return
 
     mods_base = os.path.join(app.active_path, c.MODS_DIR, "mcpelauncher-updates")
-    already_installed = any(
-        os.path.isfile(os.path.join(root, "libmcpelauncher-updates.so"))
-        for root, dirs, files in os.walk(mods_base)
-    ) if os.path.isdir(mods_base) else False
+    already_installed = _scan_drm_mod(app)["active_dir"] is not None
 
     if already_installed and not is_update:
         if not messagebox.askyesno(app, c.t("UI_CONFIRM_TITLE"),
@@ -676,13 +641,9 @@ def _ensure_mc_libraries(app):
     # 3) In Flatpak directory
     candidates.append(os.path.join("/app", "libs_mc", "lib", arch))
     # 4) In installed mcpelauncher-updates mod (libmcpelauncher-updates.so -> libmcpelauncher_mod.so)
-    if app.active_path:
-        mods_base = os.path.join(app.active_path, c.MODS_DIR, "mcpelauncher-updates")
-        if os.path.isdir(mods_base):
-            for root, dirs, files in os.walk(mods_base):
-                if "libmcpelauncher-updates.so" in files:
-                    candidates.append(root)
-                    break
+    drm_mod_dir = _find_drm_mod_dir(app)
+    if drm_mod_dir:
+        candidates.append(drm_mod_dir)
 
     name_fallback = {
         "libmcpelauncher_mod.so": "libmcpelauncher-updates.so",
