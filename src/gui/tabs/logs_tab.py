@@ -1,3 +1,4 @@
+import gzip
 import os
 import re
 import shutil
@@ -272,12 +273,15 @@ class LogsTab(QWidget):
         dst = ask_save_filename_native(
             self,
             title=c.t("UI_EXPORT_LOG_TITLE"),
-            filetypes=[("Log Files", "*.log"), (c.t("UI_ALL_FILES_TYPE"), "*.*")],
-            default_name=fname,
+            filetypes=[("Log comprimido (*.log.gz)", "*.log.gz"), (c.t("UI_ALL_FILES_TYPE"), "*.*")],
+            default_name=fname + ".gz",
         )
         if dst:
+            if not dst.endswith(".gz"):
+                dst += ".gz"
             try:
-                shutil.copy2(src, dst)
+                with open(src, "rb") as f_in, gzip.open(dst, "wb", compresslevel=6) as f_out:
+                    shutil.copyfileobj(f_in, f_out)
             except Exception as e:
                 from src.gui import custom_dialogs as mbox
                 mbox.showerror(self, c.t("UI_ERROR_TITLE"), f"Error exporting log: {e}")

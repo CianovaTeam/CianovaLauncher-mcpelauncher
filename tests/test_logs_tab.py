@@ -147,6 +147,21 @@ def test_header_badge_renders_in_both_modes(qapp, log_session, is_dark):
     tab.deleteLater()
 
 
+def test_export_log_writes_gzip(logs_tab, log_session, tmp_path, monkeypatch):
+    import gzip
+    from src.gui.tabs import logs_tab as logs_module
+
+    dst = tmp_path / "exportado.log.gz"
+    monkeypatch.setattr(
+        logs_module, "ask_save_filename_native", lambda *a, **k: str(dst)
+    )
+    logs_tab._export_log()
+
+    assert dst.exists()
+    with gzip.open(dst, "rb") as f:
+        assert LOG_TEXT.encode("utf-8") in f.read()
+
+
 def test_theme_uses_accent_for_export_button(qapp, log_session):
     tab = LogsTab(None, ThemedMockApp(accent="#f59e0b"))
     assert "#f59e0b" in tab._export_btn.styleSheet()

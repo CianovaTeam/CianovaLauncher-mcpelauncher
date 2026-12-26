@@ -951,6 +951,7 @@ def launch_game(app):
                 cmd, env=env, cwd=app.active_path,
                 stdout=game_fh, stderr=subprocess.STDOUT
             )
+            logger.start_game_log_limiter(app._game_process)
         except (OSError, PermissionError) as e:
             if game_fh:
                 game_fh.write(f"[launcher] Popen failed: {e}, falling back to execve\n")

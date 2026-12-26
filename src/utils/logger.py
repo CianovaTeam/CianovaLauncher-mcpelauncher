@@ -4,6 +4,7 @@ import platform
 import re
 import glob
 import logging
+import threading
 from logging.handlers import RotatingFileHandler
 from datetime import datetime
 from src import constants as c
@@ -12,6 +13,96 @@ from src.utils.process_utils import is_running_in_flatpak, get_flatpak_app_id
 
 MAX_LOG_BYTES = 5 * 1024 * 1024  # 5 MB per log file
 MAX_LOG_FILES = 30  # keep at most this many log files
+MAX_GAME_LOG_BYTES = 50 * 1024 * 1024  # 50 MB cap for game stdout/stderr in the session log
+GAME_LOG_KEEP_BYTES = 45 * 1024 * 1024  # keep newest ~45 MB when trimming
+GAME_LOG_TRIM_INTERVAL = 2.0  # seconds between size checks while the game runs
+
+
+class _GameLogLimiter(threading.Thread):
+    """Bounds the session log while the game appends verbose output to it.
+
+    The game inherits an append fd to the log file. Once the file exceeds
+    MAX_GAME_LOG_BYTES this thread shifts the newest GAME_LOG_KEEP_BYTES to
+    the front of the same inode, so verbose WebRTC debug logs
+    (MCPELAUNCHER_WEBRTC_DEBUG=1) can never grow without bound.
+    """
+
+    def __init__(self, path, process=None, max_bytes=MAX_GAME_LOG_BYTES,
+                 keep_bytes=GAME_LOG_KEEP_BYTES, interval=GAME_LOG_TRIM_INTERVAL):
+        super().__init__(daemon=True, name="GameLogLimiter")
+        self._max_bytes = max_bytes
+        self._keep_bytes = keep_bytes
+        self._interval = interval
+        self._process = process
+        self._stop_event = threading.Event()
+        self._fd = None
+        try:
+            # Deliberately opened without O_APPEND so os.pwrite() honours offsets.
+            # The fd stays valid even if RotatingFileHandler renames the file.
+            self._fd = os.open(path, os.O_RDWR)
+        except OSError:
+            pass
+
+    def stop(self):
+        self._stop_event.set()
+
+    def run(self):
+        if self._fd is None:
+            return
+        try:
+            while not self._stop_event.is_set():
+                self.trim_if_needed()
+                proc = self._process
+                if proc is not None and proc.poll() is not None:
+                    self.trim_if_needed()
+                    break
+                if self._stop_event.wait(self._interval):
+                    break
+        finally:
+            try:
+                os.close(self._fd)
+            except OSError:
+                pass
+            self._fd = None
+
+    def _pwrite_all(self, data, offset):
+        written = 0
+        while written < len(data):
+            written += os.pwrite(self._fd, data[written:], offset + written)
+
+    def trim_if_needed(self):
+        if self._fd is None:
+            return
+        try:
+            size = os.fstat(self._fd).st_size
+            if size <= self._max_bytes:
+                return
+            keep = min(self._keep_bytes, size)
+            start = size - keep
+            chunk_size = 1024 * 1024
+            read_pos = start
+            write_pos = 0
+            while read_pos < size:
+                data = os.pread(self._fd, min(chunk_size, size - read_pos), read_pos)
+                if not data:
+                    break
+                self._pwrite_all(data, write_pos)
+                read_pos += len(data)
+                write_pos += len(data)
+            # Preserve anything the game appended while we were copying.
+            new_size = os.fstat(self._fd).st_size
+            if new_size > size:
+                read_pos = size
+                while read_pos < new_size:
+                    data = os.pread(self._fd, min(chunk_size, new_size - read_pos), read_pos)
+                    if not data:
+                        break
+                    self._pwrite_all(data, write_pos)
+                    read_pos += len(data)
+                    write_pos += len(data)
+            os.ftruncate(self._fd, write_pos)
+        except OSError:
+            pass
 
 class Logger:
     _instance = None
@@ -164,6 +255,18 @@ class Logger:
         if self._log_file:
             return open(self._log_file, mode, encoding="utf-8", errors="replace")
         return None
+
+    def start_game_log_limiter(self, process=None):
+        """Start the background size limiter for the current session log."""
+        if not self._log_file:
+            return None
+        old = getattr(self, "_game_log_limiter", None)
+        if old is not None and old.is_alive():
+            old.stop()
+        limiter = _GameLogLimiter(self._log_file, process)
+        limiter.start()
+        self._game_log_limiter = limiter
+        return limiter
 
     def info(self, msg, *args, **kwargs): self.logger.info(msg, *args, **kwargs)
     def error(self, msg, *args, **kwargs): self.logger.error(msg, *args, **kwargs)
