@@ -663,6 +663,7 @@
     "UI_PACKS_SEARCH_PLACEHOLDER": "Search pack by name...",
     "UI_PACKS_STATS_LABEL": "{count} Pack{plural} installed",
     "UI_PACKS_TOOLTIP_DELETE": "Permanently delete pack",
+    "UI_PACKS_TOOLTIP_EXPORT": "Export pack as .mcpack",
     "UI_PACKS_TOOLTIP_FOLDER": "Open pack folder in file manager",
     "UI_PACKS_VERSION_LABEL": "Version: {ver}",
     "UI_PACKS_VERSION_UNKNOWN": "Unknown version",

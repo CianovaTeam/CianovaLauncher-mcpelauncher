@@ -151,7 +151,7 @@ class PackCardWidget(QFrame):
         self.btn_open_folder.clicked.connect(self._open_folder)
 
         self.btn_export = QPushButton()
-        self.btn_export.setToolTip(c.t("UI_PACKS_TOOLTIP_EXPORT") if c.t("UI_PACKS_TOOLTIP_EXPORT") else "Exportar pack...")
+        self.btn_export.setToolTip(c.t("UI_PACKS_TOOLTIP_EXPORT"))
         self.btn_export.setCursor(Qt.PointingHandCursor)
         self.btn_export.setFixedSize(28, 24)
         self.btn_export.clicked.connect(self._export_pack)
@@ -373,7 +373,7 @@ class PackCardWidget(QFrame):
         if hasattr(self, "btn_open_folder"):
             self.btn_open_folder.setToolTip(c.t("UI_PACKS_TOOLTIP_FOLDER"))
         if hasattr(self, "btn_export"):
-            self.btn_export.setToolTip(c.t("UI_PACKS_TOOLTIP_EXPORT") if c.t("UI_PACKS_TOOLTIP_EXPORT") else "Exportar pack...")
+            self.btn_export.setToolTip(c.t("UI_PACKS_TOOLTIP_EXPORT"))
         if hasattr(self, "btn_delete"):
             self.btn_delete.setToolTip(c.t("UI_PACKS_TOOLTIP_DELETE"))
 
