@@ -1,122 +1,184 @@
-# <img src="icon.png" width="48" height="48"> CianovaLauncher v3.1
-### 🚀 Edición definitiva migrada a Qt6 (PySide6)
+<div align="center">
+
+# <img src="assets/media/icon.png" width="48" height="48" alt="CianovaLauncher"> CianovaLauncher
+
+**Launcher gráfico para Minecraft: Bedrock Edition en Linux**
 
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![PySide6](https://img.shields.io/badge/UI-PySide6-green?style=for-the-badge&logo=qt&logoColor=white)](https://www.qt.io/qt-for-python)
-[![Flatpak](https://img.shields.io/badge/Platform-Flatpak-316dad?style=for-the-badge&logo=flatpak&logoColor=white)](https://flatpak.org/)
+[![PySide6](https://img.shields.io/badge/UI-PySide6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.qt.io/qt-for-python)
+[![Flatpak](https://img.shields.io/badge/Platform-Flatpak-4A90D9?style=for-the-badge&logo=flatpak&logoColor=white)](https://flatpak.org/)
 [![Linux](https://img.shields.io/badge/OS-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://www.kernel.org/)
-[![License](https://img.shields.io/badge/License-GPL%20v3-red?style=for-the-badge)](Docs/LICENCE%20&%20TERMINOS%20y%20CONDICIONES.md)
+[![Versión](https://img.shields.io/badge/estable-3.2-blue?style=for-the-badge)](Docs/Changelog.md)
+[![License](https://img.shields.io/badge/License-GPL%20v3-red?style=for-the-badge)](Docs/LICENCE%20%26%20TERMINOS%20y%20CONDICIONES.md)
 
-**CianovaLauncher** es una interfaz gráfica moderna diseñada para facilitar la gestión, instalación y personalización de **Minecraft: Bedrock Edition** en Linux. Esta herramienta trabaja en conjunto con la base del proyecto **MCPELauncher-manifest**, proporcionando una experiencia de usuario amigable y potente.
+[🌐 cianovalauncher.org](https://cianovalauncher.org/) · [📘 Manual de uso](Docs/MANUAL%20DE%20USO.md) · [📦 Releases](https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases)
 
-🌐 Visita nuestra página web del proyecto con toda la info organizada, detalles y métodos de descarga: 
+</div>
 
-### [cianovalauncher.org](https://cianovalauncher.org/)
+**CianovaLauncher** es una interfaz gráfica moderna para gestionar, instalar y personalizar **Minecraft: Bedrock Edition** en Linux. Funciona en conjunto con los binarios de [mcpelauncher-manifest](https://github.com/minecraft-linux/mcpelauncher-manifest), ofreciendo una experiencia completa sin incluir el juego ni APKs.
+
+> **Estado:** versión estable **3.2** · versión en desarrollo **4.0.0** (`feature/logs-tab`, aún sin publicar). Consulta el [Changelog](Docs/Changelog.md) para el detalle.
 
 ---
 
 ## ✨ Características
-- **ModDB Integration:** Navega e instala 12 mods oficiales de MCPELauncher (zoom, fullbright, legacy, etc.) directamente desde el repositorio oficial [mcpelauncher-moddb](https://github.com/minecraft-linux/mcpelauncher-moddb) en el Gestor de Recursos, con progreso en tiempo real.
-- **DRM Automático:** Si la versión se instaló desde Google Play y falta el mod DRM, el launcher pregunta si instalarlo antes de lanzar el juego.
-- **Control de lanzamiento:** Marca qué mods cargar al iniciar el juego con persistencia individual.
-- **Migración a Qt6:** Interfaz rediseñada desde cero con PySide6 para mayor fluidez, estabilidad y soporte HiDPI.
-- **Asistente de Configuración:** Guía paso a paso para nuevos usuarios (idioma, temas, términos legales).
-- **Google Play Integration:** Descarga versiones oficiales directamente (requiere cuenta con el juego comprado).
-- **Gestión Avanzada:** Perfiles independientes con Symlinks, iconos personalizados por versión y accesos directos al escritorio.
-- **Optimización Nvidia:** Soporte para Nvidia Prime y Modo Zink (OpenGL sobre Vulkan) para corregir errores gráficos.
-- **Sistema de Logs:** Registro detallado de hardware y ejecución para facilitar el soporte técnico.
+
+- **Gestión de versiones:** instala desde APK local o Google Play (requiere cuenta con el juego comprado), con perfiles aislados mediante Symlinks, iconos personalizados y accesos directos.
+- **Lanzamiento configurable:** selecciona mods, variables de entorno, GameMode, Nvidia Prime, Modo Zink, opciones de OpenGL/GLES y Discord Rich Presence.
+- **Mod DRM automático:** detecta, instala y actualiza el mod DRM de `mcpelauncher-updates` cuando la versión lo necesita.
+- **Gestor de recursos (Addons):** administra mundos, resource packs, behavior packs y mods; integración con [mcpelauncher-moddb](https://github.com/minecraft-linux/mcpelauncher-moddb) y creación de skin packs.
+- **Logs rediseñados:** lectura incremental en vivo, indicador de sesión activa e historial de sesiones.
+- **Carrusel de noticias:** novedades de Minecraft Bedrock y Cianova con lector integrado y filtros configurables.
+- **Actualizaciones y hotfixes:** avisos de nuevas versiones y parches críticos; autoactualización en Portable y AppImage.
+- **Personalización:** 12 temas de color, modo claro/oscuro/sistema, fondos, sticker/watermark configurable (también en PlayTab), escalado DPI y 7 idiomas.
+- **Interfaz adaptativa Qt6/PySide6:** paneles laterales colapsables, modo compacto y diseño responsive.
+- **Asistente de configuración:** guía paso a paso en el primer inicio (idioma, términos, tema, instalación y más).
 
 ---
 
-## 1. Ejecución
+## 🚀 Instalación
 
-### Requisitos Previos
+### Requisitos
 
-**NOTA:** Antes de cualquier instalación por **Flatpak** recuerda instalarlo en el caso de que no lo tengas.
-Link para configurar Flatpak la primera vez según tu distro: [FLATPAK SETUP](https://flathub.org/en/setup)
-**NOTA 2:** Tu PC debe soportar instrucciones x86_64 y tener **OpenGLES 3.0** para las versiones modernas de Minecraft Bedrock.
-**NOTA 3:** Si tu distro es muy estricto con permisos y no tiene `flatpak-spawn` va a hacer un subproceso local o reemplazar el proceso del launcher (Solo usara los binarios disponibles en el Flatpak. Si no es muy estricto tipo Ubuntu, Mint, Debian, Arch, ZorinOS funcionara completamente.)
+- Linux **x86_64**.
+- **Flatpak** para los métodos Flatpak ([configuración inicial](https://flathub.org/en/setup)).
+- **OpenGL ES 3.0** para las versiones modernas de Minecraft Bedrock.
+- Conexión a Internet para la instalación y las actualizaciones.
 
-### Instalación para Flatpak
+> En distros con permisos estrictos sin `flatpak-spawn`, el launcher usará únicamente los binarios disponibles dentro del Flatpak.
 
-#### Método Express (Un solo comando)
- 
-Si ya tienes Flatpak instalado, este script lo hace todo por ti: añade el repositorio, instala los runtimes de Qt6 y deja el launcher listo para arrancar.
- 
+### Flatpak (recomendado)
+
+#### Método express
+
+Instala Flatpak, los runtimes y el launcher en un solo paso:
+
 ```bash
 curl -fsSL https://cianovalauncher.org/install.sh | bash
 ```
- 
-> Puedes [revisar el script en GitHub](https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/blob/gh-pages/install.sh) antes de ejecutarlo si quieres ver qué hace paso a paso. Si Flatpak no está instalado, el script te indica cómo hacerlo según tu distro.
 
+> Puedes [revisar el script](https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/blob/gh-pages/install.sh) antes de ejecutarlo.
 
-#### Metodo 1 (Recomendado) - Actualizaciones
+#### Repositorio Flatpak (actualizaciones automáticas)
 
-Descarga el archivo `CianovaLauncher.flatpakrepo` en **RELEASES** o **EXTRA** para instalar y recibir actualizaciones desde tu gestor de software. (Esto descarga automáticamente las ultimas actualizaciones y runtimes necesarios).
-
-O añade manualmente con:
-- Añade el repositorio
-```bash
-flatpak remote-add --user --if-not-exists CianovaLauncher https://cianovateam.github.io/flatpak-app/CianovaLauncher.flatpakrepo
-```
-
-- Asegurate de instalar los runtimes necesarios que puedes instalarlos manualmente con:
+Añade el repositorio y instala el launcher:
 
 ```bash
-flatpak install org.kde.Platform//6.10 io.qt.qtwebengine.BaseApp//6.10
-```
-
-- Ahora instala el Launcher :
-```bash
+flatpak remote-add --user --if-not-exists CianovaLauncher \
+  https://cianovateam.github.io/flatpak-app/CianovaLauncher.flatpakrepo
 flatpak install --user CianovaLauncher org.cianova.Launcher
 ```
 
+Si falta algún runtime, instálalo con:
 
-#### Metodo 2 - Bundle
-
-Descarga e instala `CianovaLauncher.flatpak` en **RELEASE** publicado en el GitHub oficial del launcher y ábrelo con algún **gestor de software** que tengas o usando el comando:
-
-```bash
-flatpak install --user CianovaLauncher.flatpak
-```
-*(NOTA: El nombre del archivo también puede incluir el numero de la versión).*
-
-Eh instala los runtimes necesarios con:
 ```bash
 flatpak install org.kde.Platform//6.10 io.qt.qtwebengine.BaseApp//6.10
 ```
 
-### Instalación no-Flatpak:
+#### Bundle `.flatpak`
 
-Descarga de la última **RELEASE** el archivo `CianovaLauncher-v3.1.tar.gz` y lo extraes en la carpeta que desees. También compila o descarga los binarios del **MCPELAUNCHER-MANIFEST**; se recomienda usar un pack de confianza y colocar la carpeta `bin` dentro de la raíz del launcher.
-
-**NOTA:** En el paquete portable ya se incluyen binarios pre-compilados y sus librerías necesarias de forma local.
-
-Para iniciar el launcher, simplemente haz doble clic en el script `CianovaLauncher.sh` o ejecútalo desde la terminal:
+Descarga `CianovaLauncher-vX.Y.Z.flatpak` desde las [Releases](https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases) e instálalo con:
 
 ```bash
+flatpak install --user CianovaLauncher-vX.Y.Z.flatpak
+```
+
+Recuerda instalar los runtimes indicados arriba si no los tienes.
+
+### Portable (`.tar.gz`)
+
+Descarga `CianovaLauncher-vX.Y.Z.tar.gz` desde las [Releases](https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases), extráelo y ejecuta:
+
+```bash
+tar -xzf CianovaLauncher-vX.Y.Z.tar.gz
+cd CianovaLauncher-vX.Y.Z
 ./CianovaLauncher.sh
 ```
 
+El paquete portable incluye los binarios y librerías necesarias.
+
+### AppImage
+
+Descarga `CianovaLauncher-vX.Y.Z-x86_64.AppImage` desde las [Releases](https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases), dale permisos de ejecución y ábrelo:
+
+```bash
+chmod +x CianovaLauncher-vX.Y.Z-x86_64.AppImage
+./CianovaLauncher-vX.Y.Z-x86_64.AppImage
+```
+
+El AppImage incluye información de actualización (`gh-releases-zsync`) y publica un archivo `.zsync`, por lo que también puede actualizarse con GearLever o AppImageUpdate.
+
+### Desde código fuente
+
+```bash
+git clone https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher.git
+cd CianovaLauncher-mcpelauncher
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+./run.sh
+```
+
+También puedes ejecutarlo con `python -m src.main` (desde la raíz y con el entorno virtual activo). Para builds, tests y argumentos de línea de comandos, consulta la [guía de desarrollo](Docs/USAGE.md).
+
 ---
-Luego ve a Ajustes y completa la configuración de binarios, requisitos y guarda la config.
 
-**NOTA 2:** Dependiendo de tu distribución y *PKG MANAGER* algunos nombres de paquetes pueden variar. Usa la lista de dependencias como referencia.
+## 📚 Documentación
 
-**Para saber más consulta el [MANUAL DE USO](Docs/MANUAL%20DE%20USO.md).**
+| Documento | Contenido |
+|-----------|-----------|
+| [Manual de uso](Docs/MANUAL%20DE%20USO.md) | Guía para usuarios finales: instalación, pestañas, funciones y solución de problemas. |
+| [Arquitectura](Docs/ARCHITECTURE.md) | Capas, módulos, flujos internos, modos de binarios y decisiones de diseño. |
+| [Uso y desarrollo](Docs/USAGE.md) | Setup del entorno, builds, tests, argumentos CLI, depuración y configuración. |
+| [Referencia de API](Docs/API_REFERENCE.md) | Módulos, clases y funciones públicas del código. |
+| [Contribuir](Docs/CONTRIBUTING.md) | Convenciones de código, workflow de PR, releases, hotfixes y checklist. |
+| [Changelog](Docs/Changelog.md) | Historial de cambios por versión (Keep a Changelog). |
+| [ADRs](Docs/adr/README.md) | Registro de decisiones arquitectónicas (ADR-0001 a ADR-0009). |
+| [Guía para agentes](AGENTS.md) | Onboarding y reglas críticas para agentes IA (resumen ejecutivo). |
+| [Guía extendida para agentes](Docs/AGENTS.md) | Contexto adicional y navegación detallada del repositorio. |
+| [Handoff](Docs/HANDOFF.md) | Snapshot del proyecto y estado de preparación del próximo desarrollo. |
+| [Licencia y términos](Docs/LICENCE%20%26%20TERMINOS%20y%20CONDICIONES.md) | Naturaleza del proyecto, atribución de terceros y condiciones de uso. |
+| [Licencia GPL v3](LICENSE) | Texto completo de la licencia GNU GPL v3. |
 
 ---
-## ⚖️ Términos y Condiciones (Resumen)
+
+## 🛠️ Desarrollo y contribución
+
+¿Quieres contribuir? Lee primero [CONTRIBUTING.md](Docs/CONTRIBUTING.md) y, si eres un agente IA, [AGENTS.md](AGENTS.md).
+
+Comandos frecuentes (con el entorno virtual activo):
+
+```bash
+# Ejecutar en desarrollo
+./run.sh
+
+# Ejecutar los tests sin display
+QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q
+
+# Compilar el paquete portable (PyInstaller)
+./build.sh
+
+# Compilar el Flatpak (requiere el portable ya compilado)
+./build-flatpak.sh
+```
+
+---
+
+## ⚖️ Términos y condiciones (resumen)
 
 El uso de esta herramienta implica la aceptación de los siguientes puntos:
-1. **Independencia:** Este launcher es una interfaz visual independiente y NO incluye el juego ni las APKs necesarias de forma ilícita.
-2. **Atribución:** Se reconoce el trabajo del proyecto **MCPELauncher** (ChristopherHX, MCMrARM y equipo) como la base técnica esencial, así como el uso de las APIs de Google Play.
-3. **No Lucrativo:** Esta herramienta es gratuita y de código abierto (GPL v3). Mantengamos el espíritu colaborativo.
-4. **Responsabilidad:** Los desarrolladores no se hacen responsables por pérdida de datos, problemas de cuenta o fallos derivados del uso indebido.
 
-> 📄 Consulta el documento completo en: [LICENCIA & TÉRMINOS Y CONDICIONES](Docs/LICENCE%20&%20TERMINOS%20y%20CONDICIONES.md)
+1. **Independencia:** este launcher es una interfaz visual independiente y **no incluye el juego ni APKs** de forma ilícita.
+2. **Atribución:** se reconoce el trabajo del proyecto **MCPELauncher** (ChristopherHX, MCMrARM y equipo) como base técnica esencial, así como el uso de las APIs de Google Play.
+3. **No lucrativo:** esta herramienta es gratuita y de código abierto bajo **GPL v3**. Mantengamos el espíritu colaborativo.
+4. **Responsabilidad:** los desarrolladores no se hacen responsables por pérdida de datos, problemas de cuenta o fallos derivados del uso indebido.
+
+> 📄 Consulta el documento completo en [Licencia y términos](Docs/LICENCE%20%26%20TERMINOS%20y%20CONDICIONES.md) y el texto legal en [LICENSE](LICENSE).
 
 ---
-<p align="center">
-  <b>Hecho con ❤️ y 🤖 para la comunidad Linux.</b>
-</p>
+
+<div align="center">
+
+**Hecho con ❤️ y 🤖 para la comunidad Linux.**
+
+</div>
