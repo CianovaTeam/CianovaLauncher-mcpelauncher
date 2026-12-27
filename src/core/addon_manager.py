@@ -392,6 +392,60 @@ def delete_addon(path):
         return True
     return False
 
+def export_addon(app, addon_info, dest_path):
+    """Exports a pack directory (or packed addon file) to a .mcpack archive.
+
+    The archive root is the directory that holds ``manifest.json`` so packs
+    installed with a nested folder still produce a standard flat .mcpack.
+    """
+    source = addon_info.get("path") if isinstance(addon_info, dict) else None
+    if not source or not os.path.exists(source):
+        raise FileNotFoundError(f"Pack source not found: {source}")
+    if not dest_path:
+        raise ValueError("Destination path is required")
+
+    dest_abs = os.path.abspath(dest_path)
+    os.makedirs(os.path.dirname(dest_abs), exist_ok=True)
+
+    if os.path.isfile(source):
+        source_abs = os.path.abspath(source)
+        if source_abs == dest_abs:
+            return dest_abs
+        tmp_path = dest_abs + ".tmp"
+        try:
+            shutil.copy2(source_abs, tmp_path)
+            os.replace(tmp_path, dest_abs)
+        except Exception:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+            raise
+        logger.info("Exported addon: %s -> %s", os.path.basename(source), dest_path)
+        return dest_abs
+
+    manifest_path = find_file_recursive(source, "manifest.json")
+    archive_root = os.path.dirname(manifest_path) if manifest_path else source
+    tmp_path = dest_abs + ".tmp"
+    tmp_abs = os.path.abspath(tmp_path)
+    try:
+        with zipfile.ZipFile(tmp_path, "w", zipfile.ZIP_DEFLATED) as zipf:
+            for folder, _dirs, files in os.walk(archive_root):
+                for name in files:
+                    abs_path = os.path.abspath(os.path.join(folder, name))
+                    # Never include the archive being written when it is saved
+                    # inside the pack directory.
+                    if abs_path in (dest_abs, tmp_abs):
+                        continue
+                    rel_path = os.path.relpath(abs_path, archive_root)
+                    zipf.write(abs_path, rel_path)
+        os.replace(tmp_path, dest_abs)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        raise
+    logger.info("Exported addon: %s -> %s", os.path.basename(source), dest_path)
+    return dest_abs
+
+
 def export_world(world_path, dest_dir):
     """Exports a world to .mcworld format."""
     try:

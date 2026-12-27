@@ -69,7 +69,7 @@ def test_pack_export_restores_only_export_icon(qapp, tmp_path, monkeypatch):
     monkeypatch.setattr(packs_tab, "ask_save_filename_native",
                         lambda *a, **k: str(tmp_path / "out.mcpack"))
     monkeypatch.setattr(packs_tab.addon_manager, "export_addon",
-                        lambda app, info, dest: None, raising=False)
+                        lambda app, info, dest: dest)
     calls = _patch_timer(monkeypatch, packs_tab)
     icons = _recording_tinted_icon(monkeypatch, packs_tab)
 
