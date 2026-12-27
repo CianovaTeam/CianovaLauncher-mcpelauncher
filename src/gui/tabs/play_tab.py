@@ -286,7 +286,7 @@ class PlayTab(QWidget):
         self.view_home_layout.setSpacing(12)
 
         # 2b. Center Column (Versions Card occupying center stage harmoniously)
-        self.panel_center = VersionContainerCard(show_watermark=True)
+        self.panel_center = VersionContainerCard(show_watermark=True, app=self.app)
         self.panel_center_layout = QVBoxLayout(self.panel_center)
         self.panel_center_layout.setContentsMargins(14, 14, 14, 14)
         # Clean centered title within card with edit mode button
@@ -950,6 +950,14 @@ class PlayTab(QWidget):
                     border: 1px solid {accent};
                 }}
             """)
+
+    def refresh_sticker_watermark(self):
+        """Sync the Play center-card watermark with the sticker settings."""
+        panel = getattr(self, "panel_center", None)
+        if panel is not None and hasattr(panel, "refresh_watermark"):
+            panel.refresh_watermark()
+            if panel.watermark is not None and hasattr(self, "scroll_area"):
+                panel.watermark.stackUnder(self.scroll_area)
 
     def showEvent(self, event):
         super().showEvent(event)

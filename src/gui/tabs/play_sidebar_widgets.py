@@ -7,8 +7,8 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
 from PySide6.QtCore import (Qt, QRectF, QPointF, Property, QPropertyAnimation, QEasingCurve,
                             QTimer, QSize, QRect, QPoint, QParallelAnimationGroup, QUrl, Signal,
                             QEvent)
-from PySide6.QtGui import (QPainter, QColor, QFont, QPen, QConicalGradient, QIcon, QPixmap,
-                           QMovie, QImage, QLinearGradient, QDesktopServices, QPainterPath)
+from PySide6.QtGui import (QPainter, QColor, QFont, QFontMetrics, QPen, QConicalGradient, QIcon,
+                           QPixmap, QMovie, QImage, QLinearGradient, QDesktopServices, QPainterPath)
 from src import constants as c
 from src.utils.resource_path import resource_path
 from src.utils.image_manager import ImageManager
@@ -1002,13 +1002,22 @@ class Tactile3DPlayButton(QPushButton):
 class VersionContainerCard(QFrame):
     """
     Center card container for installed versions, featuring a subtle faded
-    adventure characters watermark in the bottom-right corner.
+    adventure characters watermark (or the user's configured sticker) in a
+    corner of the card.
     """
-    def __init__(self, parent=None, show_watermark=True):
+    _DEFAULT_WATERMARK_WIDTH = 210
+    _DEFAULT_WATERMARK_OPACITY = 0.38
+
+    def __init__(self, parent=None, show_watermark=True, app=None):
         super().__init__(parent)
         self.setObjectName("VersionContainerCard")
         self.show_watermark = show_watermark
+        self.app = app
         self.watermark = None
+        self._watermark_key = None
+        self._watermark_corner = "bottom-right"
+        self._watermark_x = 22
+        self._watermark_y = 16
 
         if self.show_watermark:
             self.watermark = QLabel(self)
@@ -1016,31 +1025,130 @@ class VersionContainerCard(QFrame):
             self.watermark.setStyleSheet("background: transparent; border: none;")
             self._init_watermark()
 
-    def _init_watermark(self):
+    def _config_value(self, key, default):
+        config = getattr(self.app, "config", None)
+        if config is None:
+            return default
+        try:
+            return config.get(key, default)
+        except (AttributeError, TypeError):
+            return default
+
+    @staticmethod
+    def _fade_pixmap(pixmap, opacity):
+        if pixmap is None or pixmap.isNull():
+            return pixmap
+        opacity = max(0.0, min(1.0, float(opacity)))
+        if opacity >= 1.0:
+            return pixmap
+        faded = QPixmap(pixmap.size())
+        faded.fill(Qt.transparent)
+        painter = QPainter(faded)
+        painter.setOpacity(opacity)
+        painter.drawPixmap(0, 0, pixmap)
+        painter.end()
+        return faded
+
+    def _build_default_watermark(self):
         char_path = resource_path("adventure_characters.png")
         if not os.path.exists(char_path):
             char_path = resource_path("assets/media/adventure_characters.png")
-
         if not os.path.exists(char_path):
-            return
+            return None
 
         orig = QPixmap(char_path)
         if orig.isNull():
+            return None
+
+        scaled = orig.scaledToWidth(
+            self._DEFAULT_WATERMARK_WIDTH, Qt.SmoothTransformation
+        )
+        return self._fade_pixmap(scaled, self._DEFAULT_WATERMARK_OPACITY)
+
+    def _build_text_watermark(self, content, zoom, opacity):
+        font = QFont()
+        font.setBold(True)
+        font.setPixelSize(max(8, int(16 * zoom)))
+        metrics = QFontMetrics(font)
+        lines = content.splitlines() or [content]
+        text_width = max((metrics.horizontalAdvance(line) for line in lines), default=0)
+        line_spacing = metrics.lineSpacing()
+        width = max(1, text_width + 4)
+        height = max(1, line_spacing * len(lines) + 4)
+
+        pixmap = QPixmap(width, height)
+        pixmap.fill(Qt.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        painter.setFont(font)
+        painter.setPen(QColor("#ffffff"))
+        y = metrics.ascent() + 2
+        for line in lines:
+            painter.drawText(2, y, line)
+            y += line_spacing
+        painter.end()
+        return self._fade_pixmap(pixmap, opacity)
+
+    def _init_watermark(self):
+        mode = self._config_value(c.CONFIG_KEY_STICKER_MODE, "none")
+        content = str(self._config_value(c.CONFIG_KEY_STICKER_CONTENT, "") or "").strip()
+        corner = self._config_value(c.CONFIG_KEY_STICKER_CORNER, "bottom-right")
+        x_dist = self._config_value(c.CONFIG_KEY_STICKER_X, 10)
+        y_dist = self._config_value(c.CONFIG_KEY_STICKER_Y, 10)
+        zoom = max(0.1, float(self._config_value(c.CONFIG_KEY_STICKER_ZOOM, 100)) / 100.0)
+        opacity = max(0.0, min(1.0, float(self._config_value(c.CONFIG_KEY_STICKER_OPACITY, 100)) / 100.0))
+
+        try:
+            x_dist = max(0, int(x_dist))
+            y_dist = max(0, int(y_dist))
+        except (TypeError, ValueError):
+            x_dist, y_dist = 10, 10
+
+        key = (mode, content, corner, x_dist, y_dist, zoom, opacity)
+        if key == self._watermark_key:
+            self.update_watermark_position()
+            return
+        self._watermark_key = key
+
+        pixmap = None
+        if mode == "image" and content and os.path.exists(content):
+            orig = QPixmap(content)
+            if not orig.isNull():
+                target_w = max(1, int(self._DEFAULT_WATERMARK_WIDTH * zoom))
+                pixmap = self._fade_pixmap(
+                    orig.scaledToWidth(target_w, Qt.SmoothTransformation),
+                    opacity,
+                )
+                self._watermark_corner = corner
+                self._watermark_x = x_dist
+                self._watermark_y = y_dist
+        elif mode == "text" and content:
+            pixmap = self._build_text_watermark(content, zoom, opacity)
+            self._watermark_corner = corner
+            self._watermark_x = x_dist
+            self._watermark_y = y_dist
+
+        if pixmap is None or pixmap.isNull():
+            pixmap = self._build_default_watermark()
+            self._watermark_corner = "bottom-right"
+            self._watermark_x = 22
+            self._watermark_y = 16
+
+        if pixmap is None or pixmap.isNull():
+            self.watermark.clear()
+            self.watermark.hide()
             return
 
-        # Compact size (~210px width) and soft faded opacity
-        target_w = 210
-        scaled = orig.scaledToWidth(target_w, Qt.SmoothTransformation)
-        faded = QPixmap(scaled.size())
-        faded.fill(Qt.transparent)
+        self.watermark.clear()
+        self.watermark.setPixmap(pixmap)
+        self.watermark.setFixedSize(pixmap.size())
+        self.update_watermark_position()
 
-        p = QPainter(faded)
-        p.setOpacity(0.38)
-        p.drawPixmap(0, 0, scaled)
-        p.end()
-
-        self.watermark.setPixmap(faded)
-        self.watermark.setFixedSize(faded.size())
+    def refresh_watermark(self):
+        """Reload the watermark from the current sticker configuration."""
+        if not self.show_watermark or self.watermark is None:
+            return
+        self._init_watermark()
 
     def update_watermark_position(self):
         if self.watermark and self.watermark.pixmap() and not self.watermark.pixmap().isNull():
@@ -1048,10 +1156,19 @@ class VersionContainerCard(QFrame):
                 self.watermark.hide()
                 return
             self.watermark.show()
-            margin_right = 22
-            margin_bottom = 16
-            x = max(0, self.width() - self.watermark.width() - margin_right)
-            y = max(0, self.height() - self.watermark.height() - margin_bottom)
+            sw, sh = self.watermark.width(), self.watermark.height()
+            corner = self._watermark_corner
+            x_dist, y_dist = self._watermark_x, self._watermark_y
+            if corner == "top-left":
+                x, y = x_dist, y_dist
+            elif corner == "top-right":
+                x, y = self.width() - sw - x_dist, y_dist
+            elif corner == "bottom-left":
+                x, y = x_dist, self.height() - sh - y_dist
+            else:
+                x, y = self.width() - sw - x_dist, self.height() - sh - y_dist
+            x = max(0, min(int(x), max(0, self.width() - sw)))
+            y = max(0, min(int(y), max(0, self.height() - sh)))
             self.watermark.move(x, y)
 
     def resizeEvent(self, event):
