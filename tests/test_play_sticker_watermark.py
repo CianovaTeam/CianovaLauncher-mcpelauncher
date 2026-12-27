@@ -136,7 +136,7 @@ def test_refresh_watermark_picks_up_config_changes(qapp):
     assert card.watermark.width() > 20
 
 
-def test_floating_sticker_overlay_only_shows_on_tools():
+def test_floating_sticker_overlay_stays_hidden_on_all_tabs():
     class DummyLabel:
         visible = None
 
@@ -144,7 +144,6 @@ def test_floating_sticker_overlay_only_shows_on_tools():
             self.visible = visible
 
     dummy = SimpleNamespace(sticker_label=DummyLabel())
-    CianovaLauncherApp.update_sticker_visibility(dummy, 0)
-    assert dummy.sticker_label.visible is False
-    CianovaLauncherApp.update_sticker_visibility(dummy, 1)
-    assert dummy.sticker_label.visible is True
+    for index in (0, 1, 2, 3, 4):
+        CianovaLauncherApp.update_sticker_visibility(dummy, index)
+        assert dummy.sticker_label.visible is False

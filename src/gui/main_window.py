@@ -266,10 +266,8 @@ class CianovaLauncherApp(QMainWindow):
         self.tab_widget.setStyleSheet(block)
 
     def update_sticker_visibility(self, index):
-        """Show or hide the floating sticker based on the current tab index."""
-        # On Play the configured sticker replaces the center-card watermark;
-        # the floating overlay is only used by Tools.
-        self.sticker_label.setVisible(index == 1)
+        """Keep the floating sticker overlay hidden; Play renders it as watermark."""
+        self.sticker_label.setVisible(False)
 
     def on_tab_changed(self, index):
         """Handle tab change - update sticker visibility"""
