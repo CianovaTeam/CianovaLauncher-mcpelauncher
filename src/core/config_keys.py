@@ -32,6 +32,7 @@ CONFIG_KEY_NEWS_LAST_CHECK = "news_last_check"
 
 # ── Play tab sidebar ──
 CONFIG_KEY_PLAY_SIDEBAR_COLLAPSED = "play_sidebar_collapsed"
+CONFIG_KEY_PLAY_RIGHT_PANEL_COLLAPSED = "play_right_panel_collapsed"
 
 # ── Tools layout ──
 CONFIG_KEY_TOOLS_LAYOUT = "tools_layout"

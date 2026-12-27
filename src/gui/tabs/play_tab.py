@@ -52,6 +52,9 @@ from src.gui.tabs.play_sidebar_widgets import (
     _SIDEBAR_COLLAPSED_WIDTH,
     _SIDEBAR_EXPANDED_WIDTH,
     _SIDEBAR_ICON_ONLY_WIDTH,
+    _RIGHT_PANEL_COLLAPSED_WIDTH,
+    _RIGHT_PANEL_EXPANDED_MIN_WIDTH,
+    _RIGHT_PANEL_EXPANDED_MAX_WIDTH,
 )
 
 
@@ -75,6 +78,19 @@ class PlayTab(QWidget):
 
     sidebarWidth = Property(int, _get_sidebar_width, _set_sidebar_width)
 
+    def _get_right_panel_width(self):
+        return self._right_panel_width
+
+    def _set_right_panel_width(self, value):
+        self._right_panel_width = int(value)
+        if not hasattr(self, "panel_right"):
+            return
+        self.panel_right.setFixedWidth(self._right_panel_width)
+        self.panel_right.updateGeometry()
+        self.panel_right.update()
+
+    rightPanelWidth = Property(int, _get_right_panel_width, _set_right_panel_width)
+
     def __init__(self, parent, app):
         super().__init__(parent)
         self.app = app
@@ -85,6 +101,14 @@ class PlayTab(QWidget):
         self._sidebar_anim.setDuration(200)
         self._sidebar_anim.setEasingCurve(QEasingCurve.OutCubic)
         self._sidebar_anim.finished.connect(self._on_sidebar_anim_finished)
+
+        self._right_panel_width = _RIGHT_PANEL_EXPANDED_MIN_WIDTH
+        self._right_panel_expanded_width = _RIGHT_PANEL_EXPANDED_MIN_WIDTH
+        self._right_panel_collapsed = False
+        self._right_panel_anim = QPropertyAnimation(self, b"rightPanelWidth", self)
+        self._right_panel_anim.setDuration(200)
+        self._right_panel_anim.setEasingCurve(QEasingCurve.OutCubic)
+        self._right_panel_anim.finished.connect(self._on_right_panel_anim_finished)
 
         # Layout principal horizontal (Panel Izquierdo fijo + Stack de Contenido flexible)
         self.main_layout = QHBoxLayout(self)
@@ -362,13 +386,47 @@ class PlayTab(QWidget):
         # 2c. Adaptive right panel with smooth vertical scroll (avoids crushing on smaller heights)
         self.panel_right = QWidget()
         self.panel_right.setObjectName("RightPanelContainer")
-        self.panel_right.setMinimumWidth(310)
-        self.panel_right.setMaximumWidth(380)
+        self.panel_right.setMinimumWidth(_RIGHT_PANEL_EXPANDED_MIN_WIDTH)
+        self.panel_right.setMaximumWidth(_RIGHT_PANEL_EXPANDED_MAX_WIDTH)
         self.panel_right.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
 
         pr_outer_layout = QVBoxLayout(self.panel_right)
         pr_outer_layout.setContentsMargins(0, 0, 0, 0)
         pr_outer_layout.setSpacing(0)
+
+        # Always-visible header row (even when the news carousel is empty).
+        self.right_panel_header = QWidget(self.panel_right)
+        self.right_panel_header.setFixedHeight(SidebarToggleBar.HEIGHT)
+        self.right_panel_header.setStyleSheet("background: transparent;")
+        header_layout = QHBoxLayout(self.right_panel_header)
+        header_layout.setContentsMargins(0, 0, 0, 0)
+        header_layout.setSpacing(0)
+        self.btn_right_panel_toggle = SidebarToggleButton(
+            app=self.app, parent=self.right_panel_header, side="right"
+        )
+        self.btn_right_panel_toggle.setToolTip(c.t("UI_TOOLTIP_COLLAPSE_SIDEBAR"))
+        self.btn_right_panel_toggle.clicked.connect(self.toggle_right_panel)
+        header_layout.addWidget(self.btn_right_panel_toggle, 0, Qt.AlignVCenter)
+        header_layout.addStretch(1)
+        pr_outer_layout.addWidget(self.right_panel_header)
+
+        # Narrow rail shown only while the right sidebar is collapsed.
+        self.right_panel_rail = QWidget(self.panel_right)
+        self.right_panel_rail.setObjectName("RightPanelRail")
+        self.right_panel_rail.setStyleSheet("background: transparent;")
+        self.right_panel_rail.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
+        rail_layout = QVBoxLayout(self.right_panel_rail)
+        rail_layout.setContentsMargins(0, 0, 0, 0)
+        rail_layout.setSpacing(0)
+        self.btn_right_panel_expand = SidebarToggleButton(
+            app=self.app, parent=self.right_panel_rail, side="right"
+        )
+        self.btn_right_panel_expand.setToolTip(c.t("UI_TOOLTIP_EXPAND_SIDEBAR"))
+        self.btn_right_panel_expand.clicked.connect(self.toggle_right_panel)
+        rail_layout.addWidget(self.btn_right_panel_expand, 0, Qt.AlignHCenter)
+        rail_layout.addStretch(1)
+        self.right_panel_rail.hide()
+        pr_outer_layout.addWidget(self.right_panel_rail, 1)
 
         self.scroll_right = QScrollArea(self.panel_right)
         self.scroll_right.setWidgetResizable(True)
@@ -384,7 +442,7 @@ class PlayTab(QWidget):
         self.panel_right_layout.setContentsMargins(0, 0, 6, 0)
         self.panel_right_layout.setSpacing(10)
         self.scroll_right.setWidget(self.panel_right_content)
-        pr_outer_layout.addWidget(self.scroll_right)
+        pr_outer_layout.addWidget(self.scroll_right, 1)
 
         # Top right card: News Carousel (vertically adaptive content)
         self.card_right_top = NewsCarouselCard(self, app=self.app)
@@ -530,6 +588,10 @@ class PlayTab(QWidget):
         # Add to columns layout: Center (flexible stretch), Right (flexible width)
         self.columns_layout.addWidget(self.panel_center, 1)
         self.columns_layout.addWidget(self.panel_right, 0)
+
+        # Restore the persisted right sidebar state (no animation on first paint).
+        if bool(self.app.config.get(c.CONFIG_KEY_PLAY_RIGHT_PANEL_COLLAPSED, False)):
+            self.set_right_panel_collapsed(True, animate=False, persist=False)
 
         self.view_home_layout.addLayout(self.columns_layout, 1)
 
@@ -863,6 +925,10 @@ class PlayTab(QWidget):
             self.check_discord.update()
         if hasattr(self, "card_right_top") and hasattr(self.card_right_top, "update_theme_styles"):
             self.card_right_top.update_theme_styles()
+        for attr in ("btn_right_panel_toggle", "btn_right_panel_expand"):
+            button = getattr(self, attr, None)
+            if button is not None:
+                button.update()
         if hasattr(self, "btn_toggle_right_panel"):
             is_active = self.btn_toggle_right_panel.isChecked()
             panel_ic = ImageManager.get_tinted_icon("settings_more_dots.svg", accent if is_active else ("#ffffff" if is_dark else "#18191c"), (14, 14))
@@ -915,6 +981,8 @@ class PlayTab(QWidget):
     def _on_toggle_right_panel_clicked(self):
         self._manual_right_panel_toggle = True
         new_vis = not self.panel_right.isVisible()
+        if new_vis and getattr(self, "_right_panel_collapsed", False):
+            self.set_right_panel_collapsed(False, animate=False, persist=False)
         self.panel_right.setVisible(new_vis)
         self.btn_toggle_right_panel.setChecked(new_vis)
         self.update_theme_styles()
@@ -1144,6 +1212,95 @@ class PlayTab(QWidget):
             if widget is not None:
                 widget.setVisible(bool(visible))
 
+    # Right sidebar collapse -------------------------------------------------
+
+    def _apply_right_panel_constraints(self, collapsed):
+        if not hasattr(self, "panel_right"):
+            return
+        if collapsed:
+            self.panel_right.setFixedWidth(_RIGHT_PANEL_COLLAPSED_WIDTH)
+        else:
+            self.panel_right.setMinimumWidth(_RIGHT_PANEL_EXPANDED_MIN_WIDTH)
+            self.panel_right.setMaximumWidth(_RIGHT_PANEL_EXPANDED_MAX_WIDTH)
+
+    def toggle_right_panel(self):
+        """Collapse or expand the right news/quick-access sidebar."""
+        self.set_right_panel_collapsed(not self._right_panel_collapsed)
+
+    def set_right_panel_collapsed(self, collapsed, animate=True, persist=True):
+        """Switch the right panel between its full cards and a narrow rail."""
+        collapsed = bool(collapsed)
+        self._right_panel_collapsed = collapsed
+
+        if collapsed:
+            current_width = self.panel_right.width() if hasattr(self, "panel_right") else 0
+            if current_width >= _RIGHT_PANEL_EXPANDED_MIN_WIDTH:
+                self._right_panel_expanded_width = min(current_width, _RIGHT_PANEL_EXPANDED_MAX_WIDTH)
+        target = (
+            _RIGHT_PANEL_COLLAPSED_WIDTH
+            if collapsed
+            else getattr(self, "_right_panel_expanded_width", _RIGHT_PANEL_EXPANDED_MIN_WIDTH)
+        )
+
+        key = "UI_TOOLTIP_EXPAND_SIDEBAR" if collapsed else "UI_TOOLTIP_COLLAPSE_SIDEBAR"
+        for attr in ("btn_right_panel_toggle", "btn_right_panel_expand"):
+            button = getattr(self, attr, None)
+            if button is not None:
+                button.setToolTip(c.t(key))
+                button.set_collapsed(collapsed)
+
+        header = getattr(self, "right_panel_header", None)
+        scroll_right = getattr(self, "scroll_right", None)
+        rail = getattr(self, "right_panel_rail", None)
+        animate = bool(animate) and self.isVisible()
+        if collapsed:
+            if header is not None:
+                header.hide()
+            if scroll_right is not None:
+                scroll_right.hide()
+            if rail is not None:
+                rail.show()
+        elif not animate:
+            if header is not None:
+                header.show()
+            if scroll_right is not None:
+                scroll_right.show()
+            if rail is not None:
+                rail.hide()
+
+        if not animate:
+            self._right_panel_anim.stop()
+            self.rightPanelWidth = target
+            self._apply_right_panel_constraints(collapsed)
+        else:
+            self._right_panel_anim.stop()
+            self._right_panel_anim.setStartValue(self.panel_right.width())
+            self._right_panel_anim.setEndValue(target)
+            self._right_panel_anim.start()
+
+        if persist:
+            try:
+                self.app.config_manager.set(c.CONFIG_KEY_PLAY_RIGHT_PANEL_COLLAPSED, collapsed)
+            except (AttributeError, TypeError):
+                try:
+                    self.app.config[c.CONFIG_KEY_PLAY_RIGHT_PANEL_COLLAPSED] = collapsed
+                except (AttributeError, TypeError):
+                    pass
+
+    def _on_right_panel_anim_finished(self):
+        if self._right_panel_collapsed:
+            return
+        header = getattr(self, "right_panel_header", None)
+        scroll_right = getattr(self, "scroll_right", None)
+        rail = getattr(self, "right_panel_rail", None)
+        if header is not None:
+            header.show()
+        if rail is not None:
+            rail.hide()
+        if scroll_right is not None:
+            scroll_right.show()
+        self._apply_right_panel_constraints(False)
+
     def retranslate_ui(self):
         running = self.app._game_process is not None
         self.set_game_status(running)
@@ -1186,6 +1343,15 @@ class PlayTab(QWidget):
             self.btn_edit_mode.setToolTip(c.t("UI_TOOLTIP_EDIT_MODE"))
         if hasattr(self, "btn_toggle_right_panel"):
             self.btn_toggle_right_panel.setToolTip(c.t("UI_TOOLTIP_TOGGLE_RIGHT"))
+        right_panel_key = (
+            "UI_TOOLTIP_EXPAND_SIDEBAR"
+            if getattr(self, "_right_panel_collapsed", False)
+            else "UI_TOOLTIP_COLLAPSE_SIDEBAR"
+        )
+        for attr in ("btn_right_panel_toggle", "btn_right_panel_expand"):
+            button = getattr(self, attr, None)
+            if button is not None:
+                button.setToolTip(c.t(right_panel_key))
         if hasattr(self, "lbl_quick_header"):
             self.lbl_quick_header.setText(c.t("UI_QUICK_PREFS_HEADER"))
         if hasattr(self, "lbl_gamemode_sub"):

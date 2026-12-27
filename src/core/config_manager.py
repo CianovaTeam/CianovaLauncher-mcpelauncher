@@ -59,6 +59,7 @@ class ConfigManager:
             c.CONFIG_KEY_NEWS_FILTER: "both",
             c.CONFIG_KEY_NEWS_LAST_CHECK: 0,
             c.CONFIG_KEY_PLAY_SIDEBAR_COLLAPSED: False,
+            c.CONFIG_KEY_PLAY_RIGHT_PANEL_COLLAPSED: False,
             c.CONFIG_KEY_TOOLS_LAYOUT: c.STYLE_COLUMNS,
             c.CONFIG_KEY_VERSION_ICON_SIZE: 96,
             c.CONFIG_KEY_VERSION_TITLE_SIZE: 16,

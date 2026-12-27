@@ -89,15 +89,20 @@ _SIDEBAR_EXPANDED_WIDTH = 280
 _SIDEBAR_COLLAPSED_WIDTH = 72
 _SIDEBAR_ICON_ONLY_WIDTH = 200  # below this the buttons render icons only
 
+_RIGHT_PANEL_EXPANDED_MIN_WIDTH = 310
+_RIGHT_PANEL_EXPANDED_MAX_WIDTH = 380
+_RIGHT_PANEL_COLLAPSED_WIDTH = 44
+
 
 class SidebarToggleButton(QPushButton):
-    """Small chevron button that collapses/expands the Play sidebar."""
+    """Small chevron button that collapses/expands a Play sidebar."""
 
-    def __init__(self, app=None, parent=None):
+    def __init__(self, app=None, parent=None, side="left"):
         super().__init__(parent)
         self.app = app
         self._collapsed = False
         self._is_hovered = False
+        self._side = side if side in ("left", "right") else "left"
         self.setFixedSize(28, 28)
         self.setCursor(Qt.PointingHandCursor)
         self.setStyleSheet("background: transparent; border: none;")
@@ -130,10 +135,13 @@ class SidebarToggleButton(QPushButton):
             painter.setPen(Qt.NoPen)
             painter.drawRoundedRect(QRectF(0, 0, w, h), h / 2.0, h / 2.0)
 
-        # Chevron: points left to collapse, right to expand.
+        # Left sidebar: chevron points left to collapse, right to expand.
+        # Right sidebar mirrors that direction.
         arm = 5.0
         cx, cy = w / 2.0, h / 2.0
         direction = -1.0 if self._collapsed else 1.0
+        if self._side == "right":
+            direction = -direction
         color = QColor(accent if self._is_hovered else ("#ffffff" if is_dark else "#1c1e22"))
         pen = QPen(color, 2.0, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
         painter.setPen(pen)
