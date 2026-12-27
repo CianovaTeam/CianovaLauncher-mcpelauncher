@@ -8,16 +8,13 @@
 [![PySide6](https://img.shields.io/badge/UI-PySide6-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.qt.io/qt-for-python)
 [![Flatpak](https://img.shields.io/badge/Platform-Flatpak-4A90D9?style=for-the-badge&logo=flatpak&logoColor=white)](https://flatpak.org/)
 [![Linux](https://img.shields.io/badge/OS-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://www.kernel.org/)
-[![Versión](https://img.shields.io/badge/estable-3.2-blue?style=for-the-badge)](Docs/Changelog.md)
 [![License](https://img.shields.io/badge/License-GPL%20v3-red?style=for-the-badge)](Docs/LICENCE%20%26%20TERMINOS%20y%20CONDICIONES.md)
 
-[🌐 cianovalauncher.org](https://cianovalauncher.org/) · [📘 Manual de uso](Docs/MANUAL%20DE%20USO.md) · [📦 Releases](https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases)
+[🌐 cianovalauncher.org](https://cianovalauncher.org/) · [📘 Manual de uso](Docs/MANUAL%20DE%20USO.md) · [📝 Changelog](Docs/Changelog.md) · [📦 Releases](https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher/releases)
 
 </div>
 
 **CianovaLauncher** es una interfaz gráfica moderna para gestionar, instalar y personalizar **Minecraft: Bedrock Edition** en Linux. Funciona en conjunto con los binarios de [mcpelauncher-manifest](https://github.com/minecraft-linux/mcpelauncher-manifest), ofreciendo una experiencia completa sin incluir el juego ni APKs.
-
-> **Estado:** versión estable **3.2** · versión en desarrollo **4.0.0** (`feature/logs-tab`, aún sin publicar). Consulta el [Changelog](Docs/Changelog.md) para el detalle.
 
 ---
 
@@ -25,12 +22,11 @@
 
 - **Gestión de versiones:** instala desde APK local o Google Play (requiere cuenta con el juego comprado), con perfiles aislados mediante Symlinks, iconos personalizados y accesos directos.
 - **Lanzamiento configurable:** selecciona mods, variables de entorno, GameMode, Nvidia Prime, Modo Zink, opciones de OpenGL/GLES y Discord Rich Presence.
-- **Mod DRM automático:** detecta, instala y actualiza el mod DRM de `mcpelauncher-updates` cuando la versión lo necesita.
 - **Gestor de recursos (Addons):** administra mundos, resource packs, behavior packs y mods; integración con [mcpelauncher-moddb](https://github.com/minecraft-linux/mcpelauncher-moddb) y creación de skin packs.
 - **Logs rediseñados:** lectura incremental en vivo, indicador de sesión activa e historial de sesiones.
 - **Carrusel de noticias:** novedades de Minecraft Bedrock y Cianova con lector integrado y filtros configurables.
 - **Actualizaciones y hotfixes:** avisos de nuevas versiones y parches críticos; autoactualización en Portable y AppImage.
-- **Personalización:** 12 temas de color, modo claro/oscuro/sistema, fondos, sticker/watermark configurable (también en PlayTab), escalado DPI y 7 idiomas.
+- **Personalización:** 12 temas de color, modo claro/oscuro/sistema, fondo de pantalla y marca de agua personalizables, escalado DPI y 7 idiomas.
 - **Interfaz adaptativa Qt6/PySide6:** paneles laterales colapsables, modo compacto y diseño responsive.
 - **Asistente de configuración:** guía paso a paso en el primer inicio (idioma, términos, tema, instalación y más).
 
@@ -106,7 +102,7 @@ chmod +x CianovaLauncher-vX.Y.Z-x86_64.AppImage
 ./CianovaLauncher-vX.Y.Z-x86_64.AppImage
 ```
 
-El AppImage incluye información de actualización (`gh-releases-zsync`) y publica un archivo `.zsync`, por lo que también puede actualizarse con GearLever o AppImageUpdate.
+El AppImage permite futuras actualizaciones con GearLever o AppImageUpdate.
 
 ### Desde código fuente
 
