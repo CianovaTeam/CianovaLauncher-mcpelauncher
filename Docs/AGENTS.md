@@ -11,11 +11,11 @@
 |---------|--------|
 | Versión estable | **3.2** ("UI Update") — constante `VERSION_LAUNCHER` |
 | Versión en desarrollo | **4.0.0** (`[Sin publicar]` en Changelog) |
-| Rama de trabajo | `feature/logs-tab` (overhaul UI/i18n/perf + Logs tab). Estable: `mainqt6` |
+| Rama de trabajo | `feature/logs-tab` (UI/i18n/rendimiento, Logs, noticias y paneles colapsables). Estable: `mainqt6` |
 | Python mínimo | 3.10 |
 | UI Framework | PySide6 (Qt6) |
 | Packaging | Flatpak + portable PyInstaller + AppImage |
-| Tests | pytest, 11 módulos de test (`test_*.py`) + `conftest.py` |
+| Tests | pytest, 39 módulos de test (`test_*.py`) + `conftest.py` |
 | Idiomas | 7 (en, es, fr, it, pt, ca, de) |
 | Plataforma | Linux únicamente |
 
@@ -62,7 +62,7 @@ CianovaLauncher es el front-end GUI del ecosistema **mcpelauncher-manifest** (mo
 ### "¿Cómo funciona el sistema de hotfix?"
 → `src/core/update_checker.py` (parsea campo `hotfix` del `version.json` con `id/title/body/force`)  
 → Publish: inputs `is_hotfix`, `hotfix_reason`, `hotfix_force` del workflow `release.yml`  
-→ ADR-0004 en [`adr/`](adr/)
+→ [ADR-0005](adr/0005-hotfix-via-version-json.md)
 
 ### "¿Cómo funciona el carrusel de noticias?"
 → `src/gui/tabs/play_tab.py::NewsCarouselCard` (data-driven) + `src/gui/news_feed_dialog.py`
@@ -95,7 +95,7 @@ CianovaLauncher es el front-end GUI del ecosistema **mcpelauncher-manifest** (mo
 ### "¿Cómo se construye el Flatpak?"
 → `build-flatpak.sh` (script de build)  
 → `org.cianova.Launcher.yml` (manifiesto Flatpak)  
-→ Ver [USAGE.md](USAGE.md#build-flatpak) para paso a paso
+→ Ver [USAGE.md](USAGE.md#32-build-flatpak) para paso a paso
 
 ---
 
@@ -161,11 +161,11 @@ else:
 
 ## Áreas de deuda técnica conocidas
 
-1. **`settings_tab.py`** (229 KB) es el archivo más grande del proyecto. Candidato a refactoring en secciones más pequeñas.
-2. **`install_dialog.py`** (128 KB) también es grande; agrupa múltiples flujos de instalación.
-3. **`play_tab.py`** (104 KB) — la lógica de selección de versión podría extraerse más.
-4. **Tests de GUI:** Los tests actuales cubren principalmente la capa `core/`. Los componentes de GUI tienen cobertura limitada.
-5. **Type hints:** No están presentes en la mayoría del código heredado. Las funciones nuevas deben incluirlos.
+1. **`settings_tab.py`** (~140 KB) sigue siendo el archivo más grande del proyecto; los controles y tarjetas ya están separados en `settings_controls.py` y `settings_cards.py`. Candidato a seguir dividiendo por secciones.
+2. **`install_dialog.py`** y **`play_tab.py`** ya están divididos en submódulos (`install_*_widgets.py`, `play_cards.py`, `play_sidebar_widgets.py`); mantén los imports originales re-exportados.
+3. **`install_ops.py::SleekVersionCard`** es un widget Qt dentro de `core/` (capa pendiente de separar).
+4. **Tests de GUI:** la cobertura creció (Logs, Play, noticias, diálogos, paquetes), pero sigue siendo menor que la de `core/`.
+5. **Type hints:** no están presentes en la mayoría del código heredado. Las funciones nuevas deben incluirlos.
 
 ---
 
@@ -201,4 +201,4 @@ Para evitar escrituras frecuentes al disco cuando el usuario mueve sliders o cam
 
 ---
 
-*Documentación generada automáticamente por agente IA — CianovaLauncher. Última revisión: 2026-10-29 (rama `feature/logs-tab`, trabajo 4.0.0 sin publicar).*
+*Guía para agentes — CianovaLauncher. Última revisión: 2026-12-27.*

@@ -18,13 +18,13 @@ El launcher **no incluye el juego**. Su función es:
 
 | Dato | Valor |
 |------|-------|
-| Versión estable | **3.2** ("UI Update") — constante `VERSION_LAUNCHER` en `constants.py` |
+| Versión estable | **3.2** ("UI Update") — `VERSION_LAUNCHER` se estampa desde el tag `vX.Y.Z` (`src/build_info.py`) |
 | Versión en desarrollo | **4.0.0** (Changelog `[Sin publicar]`) — rama `feature/logs-tab` |
-| Rama activa | `feature/logs-tab` (overhaul UI/i18n/perf, Logs tab rediseñada). Estable: `mainqt6` |
+| Rama activa | `feature/logs-tab` (Logs renovada, noticias, paneles colapsables y rendimiento). Estable: `mainqt6` |
 | Python mínimo | 3.10 |
 | UI framework | PySide6 (Qt6) |
 | Distribución | Flatpak `org.cianova.Launcher` + portable `.tar.gz` + AppImage |
-| Tests | pytest (`tests/` — 11 módulos de test + `conftest.py`) |
+| Tests | pytest (`tests/` — 39 módulos de test + `conftest.py`) |
 | Idiomas | 7 (en, es, fr, it, pt, ca, de) |
 | Plataforma | **Linux únicamente** |
 | Licencia | GPL v3 |
@@ -66,7 +66,7 @@ CianovaLauncher-mcpelauncher/
 │   ├── ci.yml                 ← CI: pytest (3.12/3.13) + compileall + ruff crítico + actionlint
 │   ├── codeql.yml             ← CodeQL security-extended (push/PR a mainqt6 + semanal)
 │   ├── nightly.yml            ← Build PyInstaller diario (smoke de empaquetado, artefacto 7d)
-│   └── release.yml            ← Release: validate → PyInstaller → Flatpak → AppImage → Release → gh-pages
+│   └── release.yml            ← Release: validate → PyInstaller → Flatpak → AppImage → Release → flatpak-app
 └── requirements.txt           ← PySide6, Pillow, pypresence
 ```
 
@@ -102,11 +102,9 @@ CianovaLauncher-mcpelauncher/
 | Módulo | Responsabilidad clave |
 |--------|-----------------------|
 | `main_window.py` | `CianovaLauncherApp(QMainWindow)` — init, tabs, theming, tray, game monitor |
-| `main_window.py` | `AnimatedTabBar` — sliding indicator, sink tactile, compact/hamburger mode, profile pill |
-| `main_window.py` | `AnimatedTabWidget` — cross-fade + slide 24px entre tabs |
-| `main_window.py` | `HamburgerNavMenu` — drawer popup animado (modo compacto < 590px) |
+| `nav_widgets.py` | `AnimatedTabBar` (sliding indicator, modo compacto, profile pill), `AnimatedTabWidget` (cross-fade + slide), `HamburgerNavMenu` y `VisualLabel` |
 | `setup_wizard.py` | 7 pasos (`total_steps = 7`): idioma → términos legales → migración → estilo → instalación → changelog → resumen |
-| `install_dialog.py` | Instalación APK / URL / Google Play con `QProcess` y barra de progreso |
+| `install_dialog.py` | Instalación APK / URL / Google Play con `QProcess` y barra de progreso; widgets en `install_login_widgets.py`, `install_version_widgets.py` y `install_apk_widgets.py` |
 | `migration_wizard.py` | Migración de datos entre modos de instalación |
 | `game_config_dialog.py` | Configuración avanzada: `options.txt`, env-vars, shaders |
 | `addon_manager_dialog.py` | Explorador/gestor de mods con preview e instalación desde ModDB |
@@ -120,8 +118,8 @@ CianovaLauncher-mcpelauncher/
 | `progress_dialog.py` | Diálogo de progreso simple para workers |
 | `skin_pack_tool.py` | Herramienta de importación/exportación de skin packs |
 | `test_window.py` | Ventana de pruebas de componentes (`--test-mode`) |
-| `tabs/play_tab.py` | Selector de versiones (lista/grid), botón Play, FlowLayout de indicadores/pills |
-| `tabs/settings_tab.py` | Configuración completa (229 KB — archivo más grande del proyecto) |
+| `tabs/play_tab.py` | Selector de versiones (lista/grid), botón Play, FlowLayout de indicadores/pills, paneles colapsables y marca de agua; submódulos `play_cards.py` y `play_sidebar_widgets.py` |
+| `tabs/settings_tab.py` | Configuración completa (~140 KB); controles y tarjetas en `settings_controls.py` y `settings_cards.py` |
 | `tabs/mods_tab.py` | Explorador de mods con toggle launch-state y actions ModDB |
 | `tabs/packs_tab.py` | Resource packs y behavior packs |
 | `tabs/worlds_tab.py` | Mundos de `games/com.mojang/minecraftWorlds/` |
@@ -351,7 +349,7 @@ La ventana principal aplica un QSS global generado en `apply_theme_settings()`:
 - El color de acento se propaga a todos los widgets vía QSS (botones, tabs, bordes, pills)
 - `blend_colors()` y `desaturate_color()` de `utils/colors.py` generan fondos con tinte cromático sutil
 - Background image: `VisualLabel` overlay con zoom/offset/opacity desde config
-- Sticker: segundo overlay visible sólo en tabs Play y Tools
+- Sticker / marca de agua: se renderiza en la tarjeta central de PlayTab (`VersionContainerCard`) con la configuración de Ajustes → Apariencia y `adventure_characters.png` como respaldo; no hay overlay flotante
 - Creeper watermark: `CreeperWatermarkWidget` en esquina inferior derecha (38% opacity)
 
 ---
@@ -379,15 +377,15 @@ Las versiones MC ≥ 1.21.30 instaladas desde Google Play requieren el mod DRM (
 ## Tests
 
 ```bash
-# Ejecutar la suite completa:
-python -m pytest tests/ -v
+# Ejecutar la suite completa sin display (como en CI):
+QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q
 
 # Fixture principal: conftest.py
 #   - init_logger (session): logger en tmpdir
 #   - tmp_config: ConfigManager sobre JSON temporal
 ```
 
-Los tests **no requieren display**; la mayoría usa mocks y no importa PySide6. Excepciones: `test_logs_tab.py` y `test_syntax.py` — el primero valida la pestaña Logs con `QApplication` en `QT_QPA_PLATFORM=offscreen` (requiere PySide6 instalado, pero no display), el segundo valida sintaxis de todos los módulos Python sin importarlos.
+Los tests **no requieren display**: la suite usa `QT_QPA_PLATFORM=offscreen` para los tests de GUI y mocks para la lógica de red. `test_syntax.py` valida la sintaxis de todos los módulos Python sin importarlos y `tests/` contiene 39 módulos de test más `conftest.py`.
 
 ---
 
@@ -447,4 +445,4 @@ El `version.json` en `gh-pages` soporta campo `hotfix`:
 
 ---
 
-*Última revisión: 2026-10-29 — verificada contra el código de la rama `feature/logs-tab` (HEAD `1384aebe`). Trabajo 4.0.0 sin publicar en curso; ver `Docs/HANDOFF.md` para el estado de preparación del próximo desarrollo.*
+*Última revisión: 2026-12-27 — verificada contra el estado actual del repositorio. Trabajo 4.0.0 sin publicar en curso; ver `Docs/HANDOFF.md` para el estado de preparación del próximo desarrollo.*

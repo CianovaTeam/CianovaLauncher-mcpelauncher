@@ -13,7 +13,7 @@ Namespace central de toda la aplicación. Re-exporta desde sub-módulos.
 | Constante | Tipo | Valor | Descripción |
 |-----------|------|-------|-------------|
 | `APP_NAME` | str | `"CianovaLauncher"` | Nombre de la aplicación |
-| `VERSION_LAUNCHER` | str | `"3.2"` | Versión actual |
+| `VERSION_LAUNCHER` | str | `"0.0.0-dev"` en desarrollo | Versión en ejecución, estampada desde el tag `vX.Y.Z` en CI (`src/build_info.py`) |
 | `DEFAULT_FLATPAK_ID` | str | `"org.cianova.Launcher"` | App ID del Flatpak |
 | `CONFIG_FILE_NAME` | str | `"cianovalauncher-config.json"` | Nombre del archivo de config |
 | `VERSIONS_DIR` | str | `"versions"` | Directorio de versiones |
@@ -500,7 +500,7 @@ Convierte un color hexadecimal a tupla RGBA (0-255).
 
 ---
 
-*Referencia generada automáticamente — CianovaLauncher v3.2. Actualizar al agregar APIs públicas nuevas. Última revisión: 2026-10-29.*
+*Referencia de CianovaLauncher. Actualizar al agregar APIs públicas nuevas. Última revisión: 2026-12-27.*
 
 ---
 

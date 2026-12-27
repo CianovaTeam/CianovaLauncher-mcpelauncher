@@ -28,7 +28,7 @@ from src.utils.logger import logger
 from src.core.config_manager import ConfigManager
 ```
 
-**Regla crítica:** No crear imports circulares. Ver [ARCHITECTURE.md](ARCHITECTURE.md#sin-imports-circulares).
+**Regla crítica:** No crear imports circulares. Ver [ARCHITECTURE.md](ARCHITECTURE.md#2-módulo-de-constantes-y-anti-circular-imports).
 
 ### Logging
 ```python
@@ -135,7 +135,7 @@ Un hotfix **re-publica una versión ya existente** para que los usuarios que ya 
 
 ### Antes de hacer cambios
 1. Lee `AGENTS.md` (raíz) y `Docs/ARCHITECTURE.md`.
-2. Ejecuta los tests para asegurarte de que todo pasa: `python -m pytest tests/ -v`.
+2. Ejecuta los tests para asegurarte de que todo pasa: `QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q`.
 3. Crea una branch: `git checkout -b feature/mi-funcionalidad`.
 
 ### Al añadir código nuevo
@@ -149,7 +149,7 @@ Un hotfix **re-publica una versión ya existente** para que los usuarios que ya 
 - Un commit por cambio lógico.
 
 ### Pull Request
-1. Asegúrate de que `python -m pytest tests/ -v` pasa completamente (el workflow `ci.yml` lo revalida en Python 3.12 y 3.13).
+1. Asegúrate de que `QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q` pasa completamente (el workflow `ci.yml` lo revalida en Python 3.12 y 3.13).
 2. Actualiza `Docs/Changelog.md` con la descripción del cambio.
 3. Si añades módulos nuevos, actualiza el mapa en `AGENTS.md`.
 
@@ -164,7 +164,7 @@ Un hotfix **re-publica una versión ya existente** para que los usuarios que ya 
    ```python
    "ja": "日本語",
    ```
-5. Verifica con: `python -m pytest tests/test_language_manager.py -v`.
+5. Verifica con: `QT_QPA_PLATFORM=offscreen python -m pytest tests/test_language_manager.py -v`.
 
 ---
 
@@ -212,7 +212,7 @@ class TestMiFuncion:
 
 ## Checklist antes de un PR
 
-- [ ] `python -m pytest tests/ -v` pasa sin errores
+- [ ] `QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q` pasa sin errores
 - [ ] Las cadenas de usuario tienen traducción en los 7 archivos JSON
 - [ ] Las constantes nuevas están en `config_keys.py` o `values.py`
 - [ ] No hay `print()` en código de producción
@@ -222,4 +222,4 @@ class TestMiFuncion:
 
 ---
 
-*Documentación generada automáticamente — CianovaLauncher. Última revisión: 2026-10-29.*
+*Guía de contribución de CianovaLauncher. Última revisión: 2026-12-27.*

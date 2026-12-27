@@ -1,6 +1,6 @@
 # 📘 MANUAL DE USO - CianovaLauncher
 
-**Versión estable:** 3.2 · **Rama en desarrollo:** 4.0.0 (`feature/logs-tab`)
+**Versión estable:** 3.2 · **Novedades:** consulta el [Changelog](Changelog.md)
 **Desarrollador:** @PlaGaPlusDev, @Leimsoto y @DarkAnubis0100
 **Repositorio:** [CianovaTeam/CianovaLauncher-mcpelauncher](https://github.com/CianovaTeam/CianovaLauncher-mcpelauncher)
 
@@ -26,29 +26,38 @@ curl -fsSL https://cianovalauncher.org/install.sh | bash
 
 **Repositorio (actualizaciones automáticas):**
 ```bash
-flatpak remote-add --user --if-not-exists CianovaLauncher https://cianovalauncher.org/CianovaLauncher.flatpakrepo
+flatpak remote-add --user --if-not-exists CianovaLauncher \
+  https://cianovateam.github.io/flatpak-app/CianovaLauncher.flatpakrepo
 flatpak install --user CianovaLauncher org.cianova.Launcher
 ```
 
 **Bundle:**
 ```bash
-flatpak install --user CianovaLauncher.flatpak
+flatpak install --user CianovaLauncher-vX.Y.Z.flatpak
 ```
 
-**Runtums necesarios:**
+**Runtimes necesarios:**
 ```bash
 flatpak install org.kde.Platform//6.10 io.qt.qtwebengine.BaseApp//6.10
 ```
 
 ### Versión portátil
-Descarga `CianovaLauncher-vX.Y.tar.gz` de **Releases**, extrae y coloca los binarios de MCPELauncher en `bin/`. Ejecuta:
+Descarga `CianovaLauncher-vX.Y.Z.tar.gz` de **Releases**, extrae y ejecuta:
 ```bash
 ./CianovaLauncher.sh
+```
+El paquete ya incluye los binarios de MCPELauncher en `bin/`.
+
+### AppImage
+Descarga `CianovaLauncher-vX.Y.Z-x86_64.AppImage` de **Releases**, dale permisos de ejecución y ábrelo:
+```bash
+chmod +x CianovaLauncher-vX.Y.Z-x86_64.AppImage
+./CianovaLauncher-vX.Y.Z-x86_64.AppImage
 ```
 
 ### Desde código fuente
 ```bash
-pip install PySide6 Pillow
+pip install -r requirements.txt
 ./run.sh
 ```
 
@@ -69,12 +78,15 @@ Cada tarjeta muestra el nombre, versión, y tiene un menú contextual (clic dere
 ### Perfiles
 Los perfiles aíslan mundos, ajustes y servidores. Al crear el primer perfil los datos existentes se migran al perfil `default`. Puedes crear, renombrar y eliminar perfiles desde el gestor (icono ⚙️ junto al selector).
 
+### Paneles laterales
+La barra de navegación izquierda y el panel derecho de Novedades y accesos rápidos se pueden contraer con sus botones de flecha para ganar espacio. El estado se recuerda entre sesiones.
+
 ### Mods MCPELauncher
 Los mods `.so` se escanean desde `mods/`. Cada mod puede:
 - **Activarse/desactivarse** (renombra a `.so.disabled`).
 - **Marcarse para cargar al inicio** con el checkbox "Cargar al inicio". El estado persiste entre sesiones.
 
-### Mod DRM (mcpelauncher-updates)
+### Mod de actualizaciones (mcpelauncher-updates)
 Necesario para versiones ≥ 1.21.30 instaladas desde Google Play. Si falta al lanzar, el launcher pregunta si instalarlo. Si está desactivado, muestra una advertencia. Puedes gestionarlo desde el Gestor de Recursos > pestaña Mods.
 
 ### Comportamiento al iniciar el juego
@@ -104,7 +116,7 @@ Tres modos (configurables desde Ajustes > Lanzamiento y desde el Play Tab):
 - Activar/desactivar y eliminar.
 - Checkbox "Cargar al inicio" por mod.
 - **Mods disponibles:** presiona "↻ Actualizar lista de mods" para ver los modos del repositorio oficial [mcpelauncher-moddb](https://github.com/minecraft-linux/mcpelauncher-moddb) (zoom, fullbright, legacy, etc.) e instalarlos con un clic.
-- Estado del mod DRM con botón de instalar o activar.
+- Estado del mod de actualizaciones con botón de instalar o activar.
 
 Cada pestaña tiene un botón "📂 Abrir carpeta".
 
@@ -144,7 +156,7 @@ Organizados en 4 categorías con pestañas en la parte superior.
 - **Escalado de interfaz (DPI).**
 - **Opacidad de sección:** controla la transparencia de los paneles.
 - **Fondo de pantalla:** imagen con control de posición, zoom y opacidad.
-- **Marca de agua (sticker):** texto o imagen en las esquinas, con opacidad y posición ajustables.
+- **Marca de agua (sticker):** texto o imagen en las esquinas, con opacidad y posición ajustables; se muestra en la tarjeta central de la pestaña Jugar.
 
 ### Integraciones
 - **Discord Rich Presence:** muestra "Explorando el launcher" en reposo y "Jugando {versión}" en juego con contador de tiempo. Incluye campo para Client ID personalizado.
@@ -180,7 +192,7 @@ Consulta `version.json` en GitHub Pages al iniciar y cada 6 horas mientras la ap
 - **¿La lista de versiones no carga?** Verifica la conexión o cambia el filtro.
 - **¿El juego parpadea o se cierra?** Activa **Modo Zink** en Ajustes > Lanzamiento.
 - **¿No inicia la sesión de Google?** Revisa la ruta del binario `signin-ui` en Ajustes > **Lanzamiento** > Binarios.
-- **¿Error de DRM al lanzar?** Asegúrate de que el mod DRM esté instalado y activo en Gestor de Recursos > Mods.
+- **¿Error del mod de actualizaciones al lanzar?** Asegúrate de que esté instalado y activo en Gestor de Recursos > Mods.
 - **¿El launcher no abre?** Prueba con `--factory-reset` para restaurar la configuración.
 
 ---

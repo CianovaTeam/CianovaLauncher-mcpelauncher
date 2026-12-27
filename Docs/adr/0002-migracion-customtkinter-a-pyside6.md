@@ -34,4 +34,4 @@ Migrar toda la UI a **PySide6 (Qt6)** (rama `mainqt6`), eligiendo PySide6 sobre 
 - Conviene revisar la ADR-0003 (constantes) al tocar código GUI: es el mayor consumidor de `c.t()`.
 
 ## Nota posterior (v3.0 → 4.0.0)
-El overhaul de `feature/logs-tab` (sep) añadió animaciones tabulares (`AnimatedTabBar`/`AnimatedTabWidget`), i18n completo en runtime, lazy-loading y raster caching — ver `Docs/ARCHITECTURE.md` §10.
+Las mejoras posteriores de interfaz añadieron animaciones tabulares (`AnimatedTabBar`/`AnimatedTabWidget`), i18n en runtime, lazy-loading y raster caching — ver `Docs/ARCHITECTURE.md` §10.

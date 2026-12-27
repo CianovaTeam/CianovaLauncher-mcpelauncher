@@ -1,7 +1,7 @@
-# 🏗️ ARCHITECTURE.md — CianovaLauncher v3.2
+# 🏗️ ARCHITECTURE.md — CianovaLauncher
 
 > Referencia arquitectónica detallada. Para instrucciones de agentes IA ver [`/AGENTS.md`](../AGENTS.md).
-> **Vigencia:** verificada contra la rama `feature/logs-tab` (trabajo 4.0.0 sin publicar). Las decisiones de diseño están formalizadas como ADRs en [`Docs/adr/`](adr/).
+> **Vigencia:** documentación revisada el 2026-12-27 contra el estado actual del repositorio. Las decisiones de diseño están formalizadas como ADRs en [`Docs/adr/`](adr/).
 
 ---
 
@@ -324,13 +324,19 @@ Layout personalizado que wrappea pills/indicadores en la cabecera de PlayTab. Un
 Grid de columnas uniformes que se expanden al 100% del ancho. Usado en tools_tab y versiones en modo grid.
 
 ### Pestaña Logs (tabs/logs_tab.py)
-El 5º tab registrado en `main_window.py`. Diseño (overhaul de la rama `feature/logs-tab`):
+El 5º tab registrado en `main_window.py`:
 - **Lectura incremental por chunks:** el archivo de log activo se lee en bloques; el timer `_live_timer` se pausa cuando el tab no está visible (smart throttling).
 - **Combo de logs por timestamp:** permite cambiar entre la sesión activa y logs históricos.
-- **Indicadores de sesión:** verde = sesión activa (crecimiento en vivo), gris = log históricos.
+- **Indicadores de sesión:** verde = sesión activa (crecimiento en vivo), gris = logs históricos.
 - Cobertura de test: `tests/test_logs_tab.py` (usa `QApplication` offscreen).
 
-### Optimizaciones de performance (overhaul sep/rama feature/logs-tab)
+### Pestaña Jugar (tabs/play_tab.py y submódulos)
+- **PlayTab** (`play_tab.py`) contiene el selector de versiones, la cabecera adaptable y la coordinación de paneles. Los widgets de tarjeta viven en `play_cards.py` y los del panel lateral en `play_sidebar_widgets.py`.
+- **Paneles colapsables:** el sidebar izquierdo (`PlaySidebarCard`) y el panel derecho de Novedades/Accesos rápidos se contraen a un riel estrecho; el estado se persiste en `play_sidebar_collapsed` y `play_right_panel_collapsed`.
+- **Marca de agua:** `VersionContainerCard` muestra como marca de agua el sticker configurado en Ajustes → Apariencia (imagen o texto, con esquina, distancia, zoom y opacidad) y usa `adventure_characters.png` como respaldo.
+- **Noticias:** `NewsCarouselCard` consume `news_service.py` / `news_workers.py` (ver ADR-0009).
+
+### Optimizaciones de rendimiento
 - **Lazy-loading** de tarjetas en ToolsTab (~1s menos en arranque en frío).
 - **Raster caching en memoria** de wallpapers/watermarks (`AboutHeroCard`, `ToolsHeroBannerWidget`, `SteveWatermarkWidget`, `ToolCardWidget`) — evita repintar `QPainter` en cada evento.
 - **Smart throttling de timers:** widgets ocultos pausan sus animaciones (`LuminescentPlayButton`, `InstallGlowButton`, `_live_timer` de Logs).
@@ -459,11 +465,13 @@ flatpak build-bundle → CianovaLauncher.flatpak
 
 ### Portable tar.gz
 ```
-CianovaLauncher-v3.2.tar.gz
-├── CianovaLauncherMCPE/  ← bundle PyInstaller
-├── bin/                   ← binarios mcpelauncher pre-compilados
-├── libs_mc/               ← libsqliteX.so, gamecontrollerdb.txt
-└── CianovaLauncher.sh     ← script de lanzamiento
+CianovaLauncher-vX.Y.Z.tar.gz
+└── CianovaLauncher-vX.Y.Z/
+    ├── CianovaLauncherMCPE  ← ejecutable principal
+    ├── _internal/           ← librerías bundleadas
+    ├── bin/                 ← binarios mcpelauncher pre-compilados
+    ├── lib/                 ← libsqliteX.so, gamecontrollerdb.txt
+    └── CianovaLauncher.sh   ← script de lanzamiento
 ```
 
 ### Actualización automática (`src/core/self_update.py`)
@@ -496,4 +504,4 @@ En entornos muy restrictivos (algunos sistemas con `seccomp` tight), `fork()+exe
 
 ---
 
-*Documentación generada con análisis profundo del código fuente — CianovaLauncher v3.2*
+*Documentación técnica de CianovaLauncher — última revisión: 2026-12-27.*

@@ -1,7 +1,7 @@
 # 📋 HANDOFF — Estado de preparación para el próximo desarrollo
 
 > **Propósito:** este documento es el punto de partida de la PRÓXIMA tanda de desarrollo.
-> Captura el snapshot del proyecto al 2026-10-29 y reserva el espacio para la instrucción del desarrollo a definir.
+> Captura el snapshot del proyecto al 2026-12-27 y reserva el espacio para la instrucción del desarrollo a definir.
 > Para contexto general de agentes ver primero [`../AGENTS.md`](../AGENTS.md).
 
 ---
@@ -12,23 +12,24 @@
 |---------|-------|
 | Versión estable | 3.2 (`mainqt6`) |
 | Versión en curso | **4.0.0 `[Sin publicar]`** en `feature/logs-tab` |
-| HEAD al cierre | `feature/logs-tab` (rama local, **sin push**) — versionado por tag incluido |
-| Working tree | Limpio (tests **341** en verde) |
-| Su principal feature de la rama | Logs tab rediseñada (chunks + combo + indicadores), overhaul UI/i18n/perf (sep), hotfix system, dominio `cianovalauncher.org` (CianovaTeam), **carrusel de noticias real** (`cianova-news`, ADR-0009) |
+| Rama de trabajo | `feature/logs-tab` publicada en `origin` — versionado por tag incluido |
+| Working tree | Limpio; suite de tests en verde (pytest con Qt offscreen) |
+| Features principales de la rama | Pestaña Logs renovada, paneles laterales colapsables en Jugar, carrusel de noticias (`cianova-news`, ADR-0009), hotfixes, autoactualización Portable/AppImage, AppImage, marca de agua configurable y mejoras de rendimiento/UI |
 | Pendiente antes de release | Ver checklist de cierre en la sección 6 |
 
 ## 2. Documentación (fuente de verdad)
 
 | Doc | Estado |
 |-----|--------|
-| [`../AGENTS.md`](../AGENTS.md) | ✅ Verificado 2026-10-29 contra HEAD — onboarding, reglas R1–R8, flujos |
-| [`ARCHITECTURE.md`](ARCHITECTURE.md) | ✅ Actualizada (Logs tab, hotfix, permisos Flatpak, utils/dialogs) |
-| [`USAGE.md`](USAGE.md) | ✅ Actualizada (run.sh, args, tests, dialogs) |
+| [`../AGENTS.md`](../AGENTS.md) | ✅ Revisado 2026-12-27 — onboarding, reglas R1–R8, mapas de módulos y flujos |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | ✅ Actualizada (Logs, Play/paneles, hotfix, noticias, permisos Flatpak, packaging) |
+| [`USAGE.md`](USAGE.md) | ✅ Actualizada (run.sh, args, builds, tests y catálogo de tests) |
 | [`API_REFERENCE.md`](API_REFERENCE.md) | ✅ Actualizada (complementos: install_ops, worker, ui_utils, values, dialogs) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | ✅ Convenio ADR + checklist release/hotfix |
 | [`adr/`](adr/README.md) | ✅ 9 ADRs (0001–0009) instaurando el convenio de decisiones |
-| `MANUAL DE USO.md` | ✅ Cabecera a 3.2/4.0.0 — contenido usuario aún con la Logs tab sin detallar |
-| `Docs/AGENTS.md` | ✅ Navegación extendida (Logs, hotfix, dialogs) |
+| [`MANUAL DE USO.md`](MANUAL%20DE%20USO.md) | ✅ Actualizado (instalación, paneles laterales, marca de agua y solución de problemas) |
+| [`Docs/AGENTS.md`](AGENTS.md) | ✅ Navegación extendida (Logs, hotfix, noticias, dialogs) |
+| [`Changelog.md`](Changelog.md) | ✅ Sección 4.0.0 reescrita para usuarios |
 
 ## 3. Deuda técnica / limpieza (candidatos para la próxima sesión)
 
@@ -38,7 +39,7 @@
 4. **`.github/workflows/release.yml`** — comentario de cabecera dice "jobs en paralelo" pero `appimage` tiene `needs: release`. *Cosmético.*
 5. **`VERSION_MANIFEST_URL`** en `constants.py` aún apunta a `PlaGaPlusDev/mcpelauncher-versiondb` — si se finaliza la migración a CianovaTeam, verificar/reempazar. *(verificar con owner)*
 6. **`install_ops.py::SleekVersionCard`** — widget Qt completo en `core/` (ADR pendiente de separar capa). Refactor mayor.
-7. **`settings_tab.py` 229 KB / `install_dialog.py` 128 KB** — candidatos a split por secciones. *(sesión dedicada)*
+7. **`settings_tab.py` (~140 KB)** — sigue siendo el archivo más grande; `settings_controls.py`/`settings_cards.py`, `install_*_widgets.py` y `play_*` ya están separados. Candidato a seguir dividiendo. *(sesión dedicada)*
 8. **Type hints** — ausentes en código heredado; exigir en código nuevo (ya está en CONTRIBUTING).
 
 ## 4. Riesgos conocidos / gotchas para el desarrollo entrante
@@ -97,19 +98,19 @@ intro de `es.minecraft.wiki` (CC BY-NC-SA 3.0, con atribución).
 - i18n en los 7 idiomas; tests `test_news_service.py`, `test_news_carousel.py`, `test_settings_news.py`.
 
 **Verificado:** Pages `news.json` y `news/*.md` → HTTP 200; jsDelivr OK; smoke offscreen
-del launcher OK; suite 341 tests en verde.
+del launcher OK; suite de tests en verde con Qt offscreen.
 
 ## 6. Checklist de cierre post-desarrollo
 
-- [ ] Tests en verde: `python -m pytest tests/ -v`
+- [ ] Tests en verde: `QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q`
 - [ ] `Docs/Changelog.md` actualizado (Keep a Changelog, version correcta)
 - [ ] ADR nuevo si la decisión es significativa (ver convenio en `CONTRIBUTING.md`)
 - [ ] Mapas de módulos actualizados en `AGENTS.md` si hay módulos nuevos
-- [ ] `VERSION_LAUNCHER` + release flags listos si toca publicar
+- [ ] Flags y secretos de release revisados si toca publicar
 
 ### Cierre de rama (versión 4.0.0)
 
-- [ ] Subir `feature/logs-tab` y abrir PR contra `mainqt6` (39 commits, revisión ya hecha)
+- [ ] Abrir PR de `feature/logs-tab` (ya subida a `origin`) contra `mainqt6`
 - [ ] Tag anotado `v4.0.0` sobre el merge en `mainqt6` y `git push origin v4.0.0` — el tag es la fuente de verdad (ADR-0008); **no** se edita `VERSION_LAUNCHER`
 - [ ] Verificar que `Docs/Changelog.md` tiene la sección `## [4.0.0]` (el workflow falla si no existe o está vacía)
 - [ ] `version.json` (gh-pages + `flatpak-app`) solo cuando la release esté publicada

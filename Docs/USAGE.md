@@ -75,7 +75,7 @@ Qué hace internamente:
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-pip install PySide6 Pillow pyinstaller
+pip install -r requirements.txt pyinstaller
 ./venv/bin/pyinstaller --noconfirm --clean CianovaLauncherMCPE.spec
 ```
 
@@ -110,7 +110,7 @@ flatpak build-bundle ~/.local/share/flatpak/repo CianovaLauncher.flatpak org.cia
 
 **Crear repositorio Flatpak:**
 ```bash
-# El workflow de CI lo publica automáticamente en gh-pages
+# El workflow de release lo publica en CianovaTeam/flatpak-app (repo_dist)
 # Para testing local:
 flatpak build-update-repo --gpg-sign=KEY_ID ~/.local/share/flatpak/repo
 ```
@@ -120,18 +120,15 @@ flatpak build-update-repo --gpg-sign=KEY_ID ~/.local/share/flatpak/repo
 ## 4. Tests
 
 ```bash
-# Suite completa con verbose:
-python -m pytest tests/ -v
+# Suite completa sin display (como en CI):
+QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q
 
 # Un módulo específico:
-python -m pytest tests/test_config_manager.py -v
+QT_QPA_PLATFORM=offscreen python -m pytest tests/test_config_manager.py -v
 
 # Con cobertura:
 pip install pytest-cov
-python -m pytest tests/ --cov=src --cov-report=term-missing
-
-# Solo tests rápidos (sin los que requieren red):
-python -m pytest tests/ -v -m "not network"
+QT_QPA_PLATFORM=offscreen python -m pytest tests/ --cov=src --cov-report=term-missing
 ```
 
 ### Fixtures disponibles (`tests/conftest.py`)
@@ -151,21 +148,19 @@ def tmp_config():
 
 ### Catálogo de tests
 
-| Archivo | Qué verifica |
-|---------|-------------|
-| `test_config_manager.py` | R/W de config, merge de defaults, migración de config antigua, debounce |
-| `test_profiles.py` | CRUD de perfiles, symlinks, switch, migrate existing games/ |
-| `test_version_ops.py` | Resolución de versión (4 estrategias), ordenación, install_source metadata |
-| `test_hardware.py` | CPU flags, compatibilidad OpenGL ES, rangos por arquitectura |
-| `test_language_manager.py` | Carga de JSON, función `c.t()`, variables de template |
-| `test_moddb_service.py` | Fetch, caché, `get_mod_info`, `find_asset_for_arch`, `detect_architecture` |
-| `test_update_checker.py` | Lógica de comparación semver, campo `hotfix`, `force` |
-| `test_process_utils.py` | `is_running_in_flatpak`, `host_prefix`, `host_command`, `open_path` |
-| `test_colors.py` | `hex_to_rgba`, `adjust_color` (doble modo tras el overhaul), `desaturate_color`, `blend_colors` |
-| `test_logs_tab.py` | Lectura incremental de logs, detección de sesión activa. Requiere PySide6 con `QT_QPA_PLATFORM=offscreen` (sin display) |
-| `test_syntax.py` | Sintaxis válida de todos los módulos Python del proyecto |
+> **39 módulos de test** + `conftest.py` + `__init__.py` (41 archivos `.py` en `tests/`).
 
-> Son **11 módulos de test** + `conftest.py` (13 archivos `.py` incluyendo `__init__.py`).
+| Área | Archivos |
+|------|----------|
+| Configuración, perfiles y versiones | `test_config_manager.py`, `test_profiles.py`, `test_version_ops.py`, `test_versions.py`, `test_build_info.py` |
+| Hardware, entorno y procesos | `test_hardware.py`, `test_process_utils.py`, `test_launch_env.py`, `test_colors.py`, `test_language_manager.py` |
+| Logs y sistema | `test_logger.py`, `test_game_log_limiter.py`, `test_syntax.py` |
+| Addons, mods y packs | `test_addon_export.py`, `test_card_icon_restore.py`, `test_packs_tab.py`, `test_moddb_service.py`, `test_drm_mod.py`, `test_drm_update.py` |
+| Noticias, actualizaciones e integraciones | `test_news_service.py`, `test_update_checker.py`, `test_discord_rpc.py`, `test_self_update.py` |
+| Empaquetado y release | `test_packaging_webengine.py`, `test_release_workflow.py` |
+| Interfaz y diálogos | `test_logs_tab.py`, `test_main_window_tabs.py`, `test_news_carousel.py`, `test_play_edit_mode.py`, `test_play_right_panel.py`, `test_play_sidebar.py`, `test_play_sticker_watermark.py`, `test_screenshots_scan.py`, `test_settings_launch_layout.py`, `test_settings_news.py`, `test_custom_dialogs.py`, `test_dialogs_ui.py`, `test_pixel_badge.py`, `test_setup_wizard.py` |
+
+Los tests de GUI usan `QT_QPA_PLATFORM=offscreen` por lo que no necesitan display. Los tests de lógica usan mocks y no requieren red.
 
 ---
 
@@ -369,4 +364,4 @@ python -m src.main --force-flatpak-ui
 
 ---
 
-*CianovaLauncher — Documentación generada con análisis profundo del código fuente. Última revisión: 2026-10-29 (rama `feature/logs-tab`).*
+*CianovaLauncher — Guía de uso y desarrollo. Última revisión: 2026-12-27.*

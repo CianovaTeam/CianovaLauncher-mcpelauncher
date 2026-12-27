@@ -4,7 +4,7 @@
 Accepted
 
 ## Fecha
-2026-10-29 (retro-documentado desde el overhaul de la rama `feature/logs-tab`; módulo `src/utils/dialogs.py`).
+2026-10-29 (retro-documentado; módulo `src/utils/dialogs.py`).
 
 ## Contexto
 Los selectores de `QFileDialog` (Qt plugin nativo) funcionan bien fuera de sandbox, pero dentro del Flatpak:

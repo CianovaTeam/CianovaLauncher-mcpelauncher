@@ -33,7 +33,7 @@ Cómo afecta esto al desarrollo posterior y los trade-offs aceptados.
 - **Numeración:** `000N-nombre-en-kebab-case.md`, secuencial, **nunca se reusa un número**.
 - **Lifecycle:** `Proposed → Accepted → (Superseded | Deprecated)`. Los ADRs viejos **no se borran**: capturan contexto histórico.
 - **Escribir un ADR** cuando la decisión es cara de revertir: framework mayor, modelo de datos, flujo de lanzamiento/distribución, seguridad del sandbox, o reversión de una decisión previa.
-- **Ver también:** reglas R1–R8 en el [`/AGENTS.md`](../../AGENTS.md) raíz y las secciones de decisiones en [`ARCHITECTURE.md`](../ARCHITECTURE.md#-14-decisiones-de-diseño-documentadas).
+- **Ver también:** reglas R1–R8 en el [`/AGENTS.md`](../../AGENTS.md) raíz y las secciones de decisiones en [`ARCHITECTURE.md`](../ARCHITECTURE.md#14-decisiones-de-diseño-documentadas).
 
 ## Índice
 
