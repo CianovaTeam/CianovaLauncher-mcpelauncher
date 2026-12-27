@@ -46,7 +46,11 @@ def _screenshot_base_dirs(active_path=None):
 
 
 def _collect_screenshot_files(active_path=None):
-    """Discover screenshot paths and sort them by capture time."""
+    """Discover screenshots with their capture time, newest first.
+
+    Returns ``(path, capture_time)`` tuples so callers don't need to open the
+    metadata JSON again for each file.
+    """
     files_found = []
     base_dirs = _screenshot_base_dirs(active_path)
 
@@ -69,7 +73,7 @@ def _collect_screenshot_files(active_path=None):
                     seen_paths.add(sub_p)
                     files_found.append(sub_p)
 
-    def get_sort_key(path):
+    def _capture_time(path):
         json_meta = os.path.splitext(path)[0] + ".json"
         if os.path.exists(json_meta):
             try:
@@ -84,27 +88,17 @@ def _collect_screenshot_files(active_path=None):
         except OSError:
             return 0.0
 
-    files_found.sort(key=get_sort_key, reverse=True)
-    return files_found
+    entries_found = [(p, _capture_time(p)) for p in files_found]
+    entries_found.sort(key=lambda item: item[1], reverse=True)
+    return entries_found
 
 
 def _scan_screenshot_entries(active_path=None):
     """Read metadata and scaled QImages without blocking the GUI thread."""
     entries = []
-    for path in _collect_screenshot_files(active_path):
-        json_meta = os.path.splitext(path)[0] + ".json"
-        timestamp = None
-        if os.path.exists(json_meta):
-            try:
-                with open(json_meta, "r", encoding="utf-8") as metadata_file:
-                    timestamp = float(json.load(metadata_file).get("captureTime"))
-            except (OSError, ValueError, TypeError, json.JSONDecodeError):
-                pass
-        if timestamp is None:
-            try:
-                timestamp = os.path.getmtime(path)
-            except OSError:
-                timestamp = 0.0
+    for path, timestamp in _collect_screenshot_files(active_path):
+        # The capture time was already resolved during discovery; no need to
+        # re-open the metadata JSON for every screenshot.
         try:
             date_str = datetime.fromtimestamp(timestamp).strftime("%d/%m/%Y %H:%M")
         except (OSError, OverflowError, ValueError):
@@ -131,7 +125,7 @@ def _scan_screenshot_entries(active_path=None):
 def get_screenshot_files(app):
     """Return screenshot paths; retained for callers outside the gallery."""
     active_path = getattr(app, "active_path", None) if app else None
-    return _collect_screenshot_files(active_path)
+    return [path for path, _ts in _collect_screenshot_files(active_path)]
 
 
 class ScreenshotScanWorker(QThread):

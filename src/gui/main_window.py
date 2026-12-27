@@ -933,22 +933,21 @@ class CianovaLauncherApp(QMainWindow):
         self.tab_widget.tabBar().setDrawBase(False)
         self.main_layout.addWidget(self.tab_widget)
 
+        # Play and Tools are built synchronously: detect_installation() runs
+        # later in __init__ and updates their status labels. The remaining
+        # tabs (Settings is the heaviest) are deferred to the first
+        # event-loop iteration so the window appears sooner.
         self.play_tab = PlayTab(self.tab_widget, self)
         self.play_tab.setObjectName("PlayTab")
         self.tools_tab = ToolsTab(self.tab_widget, self)
         self.tools_tab.setObjectName("ToolsTab")
-        self.settings_tab = SettingsTab(self.tab_widget, self)
-        self.settings_tab.setObjectName("SettingsTab")
-        self.about_tab = AboutTab(self.tab_widget, self)
-        self.about_tab.setObjectName("AboutTab")
-        self.logs_tab = LogsTab(self.tab_widget, self)
-        self.logs_tab.setObjectName("LogsTab")
+        self.settings_tab = None
+        self.about_tab = None
+        self.logs_tab = None
 
         self.tab_widget.addTab(self.play_tab, c.t("UI_TAB_PLAY"))
         self.tab_widget.addTab(self.tools_tab, c.t("UI_TAB_TOOLS"))
-        self.tab_widget.addTab(self.settings_tab, c.t("UI_TAB_SETTINGS"))
-        self.tab_widget.addTab(self.about_tab, c.t("UI_TAB_ABOUT"))
-        self.tab_widget.addTab(self.logs_tab, c.t("UI_TAB_LOGS"))
+        QTimer.singleShot(0, self._create_secondary_tabs)
 
         # Visuals (BG and Sticker)
         self.bg_label = VisualLabel(self.central_widget)
@@ -1068,6 +1067,35 @@ class CianovaLauncherApp(QMainWindow):
             # We don't clear version_cards yet as they are recreated on refresh anyway,
             # but we could potentially hide them or clear their pixmaps if RAM is critical.
             pass
+
+    def _create_secondary_tabs(self):
+        """Build Settings, About and Logs once the window is on screen.
+
+        These three tabs are not touched by the startup path, so creating
+        them on the first event-loop iteration (instead of inside __init__)
+        keeps the time-to-window short. Tab indices stay stable because they
+        are appended in the same order retranslate_all() expects.
+        """
+        if self.settings_tab is not None:
+            return
+        self.settings_tab = SettingsTab(self.tab_widget, self)
+        self.settings_tab.setObjectName("SettingsTab")
+        self.about_tab = AboutTab(self.tab_widget, self)
+        self.about_tab.setObjectName("AboutTab")
+        self.logs_tab = LogsTab(self.tab_widget, self)
+        self.logs_tab.setObjectName("LogsTab")
+
+        self.tab_widget.addTab(self.settings_tab, c.t("UI_TAB_SETTINGS"))
+        self.tab_widget.addTab(self.about_tab, c.t("UI_TAB_ABOUT"))
+        self.tab_widget.addTab(self.logs_tab, c.t("UI_TAB_LOGS"))
+
+        # They missed the initial theme pass in apply_theme_settings().
+        for tab in (self.settings_tab, self.about_tab, self.logs_tab):
+            if hasattr(tab, "update_theme_styles"):
+                tab.update_theme_styles()
+            if hasattr(tab, "retranslate_ui"):
+                tab.retranslate_ui()
+        self.update_floating_labels()
 
     def update_background(self):
         """Update the background image position, zoom, and opacity from config."""
@@ -1210,7 +1238,7 @@ class CianovaLauncherApp(QMainWindow):
             self.config_manager.set(c.CONFIG_KEY_COLOR_THEME, value)
             self.config_manager.save_config()
             self.apply_theme_settings()
-            if hasattr(self, "settings_tab"):
+            if getattr(self.settings_tab, "_refresh_per_widget_styles", None):
                 self.settings_tab._refresh_per_widget_styles()
             return
         self.config_manager.save_config()
@@ -1992,15 +2020,17 @@ class CianovaLauncherApp(QMainWindow):
         except Exception as e:
             logger.warning(f"Failed to apply global stylesheet: {e}")
 
-        if hasattr(self, "settings_tab"):
+        if getattr(self.settings_tab, "_refresh_per_widget_styles", None):
             self.settings_tab._refresh_per_widget_styles()
 
         if hasattr(self, "play_tab") and hasattr(self.play_tab, "update_theme_styles"):
             self.play_tab.update_theme_styles()
         if hasattr(self, "tools_tab") and hasattr(self.tools_tab, "update_theme_styles"):
             self.tools_tab.update_theme_styles()
-        if hasattr(self, "about_tab") and hasattr(self.about_tab, "update_theme_styles"):
+        if getattr(self.about_tab, "update_theme_styles", None):
             self.about_tab.update_theme_styles()
+        if getattr(self.logs_tab, "update_theme_styles", None):
+            self.logs_tab.update_theme_styles()
 
         from src.core.install_ops import refresh_version_cards_theme
         try:

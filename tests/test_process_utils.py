@@ -10,8 +10,10 @@ from src import constants as c
 @pytest.fixture(autouse=True)
 def _fresh_glxinfo_cache():
     pu.reset_glxinfo_cache()
+    pu.reset_which_cache()
     yield
     pu.reset_glxinfo_cache()
+    pu.reset_which_cache()
 
 
 class TestFlatpakDetection:
@@ -154,3 +156,36 @@ class TestQueryGlxinfoMap:
         assert pu.query_glxinfo("x") == "Unknown"
         assert pu.query_glxinfo("x") == "Unknown"
         assert len(calls) == 2
+
+
+class TestWhichCache:
+    def test_which_lookup_is_memoized(self, monkeypatch):
+        calls = []
+
+        def fake_which(binary):
+            calls.append(binary)
+            return f"/usr/bin/{binary}"
+
+        monkeypatch.setattr(pu.shutil, "which", fake_which)
+        assert pu._which("nautilus") == "/usr/bin/nautilus"
+        assert pu._which("nautilus") == "/usr/bin/nautilus"
+        assert calls == ["nautilus"]
+
+    def test_reset_which_cache_forces_new_lookup(self, monkeypatch):
+        monkeypatch.setattr(pu.shutil, "which", lambda b: "/bin/a")
+        assert pu._which("xdg-open") == "/bin/a"
+        pu.reset_which_cache()
+        monkeypatch.setattr(pu.shutil, "which", lambda b: "/bin/b")
+        assert pu._which("xdg-open") == "/bin/b"
+
+    def test_host_prefix_uses_cache(self, monkeypatch):
+        calls = []
+
+        def fake_which(binary):
+            calls.append(binary)
+            return "/usr/bin/flatpak-spawn"
+
+        monkeypatch.setattr(pu.shutil, "which", fake_which)
+        assert pu.host_prefix() == ["/usr/bin/flatpak-spawn", "--host"]
+        assert pu.host_prefix() == ["/usr/bin/flatpak-spawn", "--host"]
+        assert calls == ["flatpak-spawn"]

@@ -17,6 +17,21 @@ def is_running_in_flatpak():
     return os.path.exists(c.FLATPAK_INFO_FILE)
 
 
+_which_cache = {}
+
+
+def reset_which_cache():
+    """Drop the memoized ``shutil.which`` results (used by tests)."""
+    _which_cache.clear()
+
+
+def _which(binary):
+    """Memoized ``shutil.which``: one filesystem lookup per binary per session."""
+    if binary not in _which_cache:
+        _which_cache[binary] = shutil.which(binary)
+    return _which_cache[binary]
+
+
 def get_flatpak_app_id():
     """Return the Flatpak application ID from the Flatpak info file."""
     if not is_running_in_flatpak():
@@ -38,7 +53,7 @@ def host_prefix():
     Returns ``None`` when ``flatpak-spawn`` is not available, letting callers
     decide on a fallback command.
     """
-    fs = shutil.which("flatpak-spawn")
+    fs = _which("flatpak-spawn")
     return [fs, "--host"] if fs else None
 
 
@@ -99,7 +114,7 @@ def open_path(path):
 
     # 2. Try native Linux desktop file managers directly
     for fm in ("nautilus", "dolphin", "nemo", "thunar", "pcmanfm", "caja"):
-        if shutil.which(fm):
+        if _which(fm):
             try:
                 cmd = prefix + [fm]
                 if not is_dir and fm in ("nautilus", "dolphin", "nemo"):
@@ -110,7 +125,7 @@ def open_path(path):
                 pass
 
     # 3. Try gio open
-    if shutil.which("gio"):
+    if _which("gio"):
         try:
             cmd = prefix + ["gio", "open", path_str]
             return subprocess.Popen(cmd)
@@ -118,7 +133,7 @@ def open_path(path):
             pass
 
     # 4. Try xdg-open
-    if shutil.which("xdg-open"):
+    if _which("xdg-open"):
         try:
             cmd = prefix + ["xdg-open", path_str]
             return subprocess.Popen(cmd)
