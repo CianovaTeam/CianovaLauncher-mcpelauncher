@@ -508,7 +508,7 @@ class WorldCardWidget(QFrame):
             icon_check = ImageManager.get_tinted_icon(resource_path("check_circle_icon.svg"), "#10b981", size=(14, 14))
             if icon_check:
                 self.btn_export.setIcon(icon_check)
-            QTimer.singleShot(1500, self.update_theme_styles)
+            QTimer.singleShot(1500, self._restore_export_icon)
 
         def on_export_error(error):
             logger.error("Error exporting world to %s: %s", dest, error)
@@ -517,6 +517,13 @@ class WorldCardWidget(QFrame):
         self._export_worker.finished.connect(on_exported)
         self._export_worker.error.connect(on_export_error)
         self._export_worker.start()
+
+    def _restore_export_icon(self):
+        is_dark = getattr(self.app, "is_dark_mode", True) if self.app else True
+        icon_color = "#ffffff" if is_dark else "#18191c"
+        icon_export = ImageManager.get_tinted_icon(resource_path("export_download_icon.svg"), icon_color, size=(14, 14))
+        if icon_export:
+            self.btn_export.setIcon(icon_export)
 
     def _delete_world(self):
         name = self.world_info.get("name") or self.world_info.get("folder_name")

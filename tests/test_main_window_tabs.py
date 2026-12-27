@@ -4,7 +4,9 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtWidgets import QApplication, QTabWidget, QWidget
+from PySide6.QtCore import QTimer
+from PySide6.QtGui import QHideEvent, QShowEvent
+from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget, QWidget
 
 from src import constants as c
 from src.gui import main_window as mw
@@ -69,3 +71,35 @@ def test_create_secondary_tabs_builds_once_in_order(qapp, monkeypatch):
     assert stub.tab_widget.count() == 5
     assert built.count("create") == 3
     assert stub.floating_updates == 1
+
+
+class _PollApp(mw.CianovaLauncherApp):
+    def __init__(self):
+        QMainWindow.__init__(self)
+        self._update_poll_timer = QTimer(self)
+        self._news_poll_timer = QTimer(self)
+        self.layout_calls = 0
+
+    def _handle_first_show_layout(self):
+        self.layout_calls += 1
+
+
+def test_poll_timers_pause_when_hidden_and_resume_on_show(qapp):
+    app = _PollApp()
+    app._update_poll_timer.start()
+    app._news_poll_timer.start()
+    assert app._update_poll_timer.isActive()
+    assert app._news_poll_timer.isActive()
+
+    app.hideEvent(QHideEvent())
+    assert not app._update_poll_timer.isActive()
+    assert not app._news_poll_timer.isActive()
+
+    app.showEvent(QShowEvent())
+    assert app._update_poll_timer.isActive()
+    assert app._news_poll_timer.isActive()
+
+    # Sin timers creados todavía (primer show antes de check_version_update).
+    stub = object()
+    mw.CianovaLauncherApp._set_poll_timers_active(stub, False)
+    mw.CianovaLauncherApp._set_poll_timers_active(stub, True)

@@ -1015,7 +1015,24 @@ class CianovaLauncherApp(QMainWindow):
 
     def showEvent(self, event):
         super().showEvent(event)
+        self._set_poll_timers_active(True)
         QTimer.singleShot(0, self._handle_first_show_layout)
+
+    def hideEvent(self, event):
+        self._set_poll_timers_active(False)
+        super().hideEvent(event)
+
+    def _set_poll_timers_active(self, active):
+        """Pause background network polling while hidden (tray) and resume on show."""
+        for attr in ("_update_poll_timer", "_news_poll_timer"):
+            timer = getattr(self, attr, None)
+            if timer is None:
+                continue
+            if active:
+                if not timer.isActive():
+                    timer.start()
+            elif timer.isActive():
+                timer.stop()
 
     def _handle_first_show_layout(self):
         """Recompute the tab bar alignment once the window is laid out on first show."""
@@ -2405,7 +2422,8 @@ class CianovaLauncherApp(QMainWindow):
             self._update_poll_timer = QTimer(self)
             self._update_poll_timer.setInterval(30 * 60 * 1000)
             self._update_poll_timer.timeout.connect(self._check_remote_update)
-            self._update_poll_timer.start()
+            if self.isVisible():
+                self._update_poll_timer.start()
 
         # News: first fetch after the update check, then poll every 30 min
         # (the 6 h interval is enforced inside _check_news).
@@ -2414,7 +2432,8 @@ class CianovaLauncherApp(QMainWindow):
             self._news_poll_timer = QTimer(self)
             self._news_poll_timer.setInterval(30 * 60 * 1000)
             self._news_poll_timer.timeout.connect(self._check_news)
-            self._news_poll_timer.start()
+            if self.isVisible():
+                self._news_poll_timer.start()
 
         # DRM mod update check (runs in a worker thread, never blocks the UI).
         QTimer.singleShot(5500, self._check_drm_mod_update)

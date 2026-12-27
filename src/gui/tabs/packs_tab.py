@@ -273,10 +273,17 @@ class PackCardWidget(QFrame):
             icon_check = ImageManager.get_tinted_icon(resource_path("check_circle_icon.svg"), "#10b981", 14)
             if icon_check:
                 self.btn_export.setIcon(icon_check)
-            QTimer.singleShot(1500, self.update_theme_styles)
+            QTimer.singleShot(1500, self._restore_export_icon)
         except Exception as e:
             logger.error(f"Error exporting pack to {dest}: {e}")
             messagebox.showerror(self.parent_tab or self, c.t("UI_PACKS_EXPORT_ERROR"), f"No se pudo exportar el pack:\n{e}")
+
+    def _restore_export_icon(self):
+        is_dark = getattr(self.app, "is_dark_mode", True) if self.app else True
+        icon_color = "#ffffff" if is_dark else "#18191c"
+        icon_export = ImageManager.get_tinted_icon(resource_path("export_download_icon.svg"), icon_color, 14)
+        if icon_export:
+            self.btn_export.setIcon(icon_export)
 
     def _delete_pack(self):
         name = addon_manager.strip_mc_codes(self.pack_info.get("name", "este pack"))

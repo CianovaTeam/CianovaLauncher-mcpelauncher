@@ -1289,7 +1289,14 @@ class ScreenshotCardWidget(QFrame):
                 icon_check = ImageManager.get_tinted_icon(resource_path("check_circle_icon.svg"), "#10b981", 14)
                 if icon_check:
                     self.btn_copy.setIcon(icon_check)
-                QTimer.singleShot(1400, self.update_theme_styles)
+                QTimer.singleShot(1400, self._restore_copy_icon)
+
+    def _restore_copy_icon(self):
+        is_dark = getattr(self.app, "is_dark_mode", True) if self.app else True
+        icon_color = "#ffffff" if is_dark else "#18191c"
+        icon_copy = ImageManager.get_tinted_icon(resource_path("copy_clipboard_icon.svg"), icon_color, size=(14, 14))
+        if icon_copy:
+            self.btn_copy.setIcon(icon_copy)
 
     def retranslate_ui(self):
         self.btn_copy.setToolTip(c.t("UI_SCREENSHOTS_TOOLTIP_COPY"))
@@ -1312,7 +1319,14 @@ class ScreenshotCardWidget(QFrame):
             icon_check = ImageManager.get_tinted_icon(resource_path("check_circle_icon.svg"), "#10b981", 14)
             if icon_check:
                 self.btn_export.setIcon(icon_check)
-            QTimer.singleShot(1400, self.update_theme_styles)
+            QTimer.singleShot(1400, self._restore_export_icon)
+
+    def _restore_export_icon(self):
+        is_dark = getattr(self.app, "is_dark_mode", True) if self.app else True
+        icon_color = "#ffffff" if is_dark else "#18191c"
+        icon_export = ImageManager.get_tinted_icon(resource_path("export_download_icon.svg"), icon_color, size=(14, 14))
+        if icon_export:
+            self.btn_export.setIcon(icon_export)
 
     def _delete_image(self):
         if messagebox.askyesno(self.parent_tab, c.t("UI_SCREENSHOTS_DELETE_TITLE"), c.t("UI_SCREENSHOTS_DELETE_CONFIRM")):
